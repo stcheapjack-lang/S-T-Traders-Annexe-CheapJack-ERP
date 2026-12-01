@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>STCHEAPJACK ERP — Business Operations</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: { pacifica: '#1E77B4' }
+        }
+      }
+    }
+  </script>
+<style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .tab-fade { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      html, body { height: auto !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; }
+      body * { visibility: hidden; }
+      #print-preview-modal { position: static !important; background: transparent !important; padding: 0 !important; overflow: visible !important; display: block !important; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: fixed; left: 0; top: 0; width: 200mm; padding: 0 !important; margin: 0 !important; background: #fff !important; }
+      @page { size: A4 portrait; margin: 5mm; }
+      .cutting-a4-sheet {
+        height: 280mm !important;
+        max-height: 280mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        overflow: hidden !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
+      .cutting-copy-block { page-break-inside: avoid !important; break-inside: avoid !important; }
+      .cutting-slip-grid { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; gap: 6px !important; }
+      .cutting-slip-left { grid-column: span 7 / span 7 !important; padding: 7px 10px !important; font-size: 12.5px !important; line-height: 1.3 !important; }
+      .cutting-slip-right { grid-column: span 5 / span 5 !important; min-height: 112mm !important; max-height: 118mm !important; padding: 4px !important; }
+      .cutting-slip-image-box svg, .cutting-slip-image-box img { max-height: 108mm !important; width: auto !important; }
+      .so-a4-sheet {
+        height: 282mm !important;
+        max-height: 282mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+    }
+
+    /* Responsive ERP shell */
+    html, body { min-height: 100%; }
+    body { overflow: hidden; }
+    #app-shell { min-height: 100dvh; height: 100dvh; }
+    #app-main { min-width: 0; overflow-x: hidden; }
+    #app-sidebar { width: 16rem; }
+    #app-sidebar nav { overscroll-behavior: contain; }
+    #app-main table { max-width: 100%; }
+    #app-main input, #app-main select, #app-main textarea { max-width: 100%; }
+    #mobile-sidebar-backdrop { display: none; }
+
+    @media (min-width: 768px) and (max-width: 1023px) {
+      #app-sidebar { width: 14.5rem; }
+      #app-main-content { padding-left: 1.25rem; padding-right: 1.25rem; }
+      #app-main header { padding-left: 1.25rem; padding-right: 1.25rem; }
+    }
+
+    @media (max-width: 767px) {
+      #app-shell { height: 100dvh; min-height: 100dvh; overflow: hidden; }
+      #app-sidebar {
+        position: fixed; inset: 0 auto 0 0; width: min(86vw, 19rem);
+        height: 100dvh; z-index: 50; transform: translateX(-105%);
+        transition: transform .22s ease; box-shadow: 12px 0 32px rgba(15, 23, 42, .22);
+      }
+      body.mobile-sidebar-open #app-sidebar { transform: translateX(0); }
+      body.mobile-sidebar-open #mobile-sidebar-backdrop { display: block; }
+      #mobile-sidebar-backdrop {
+        position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 42, .55);
+      }
+      #app-main { width: 100%; height: 100dvh; overflow-y: auto; }
+      #app-main header { padding: .65rem .75rem; }
+      #app-main header > div { gap: .6rem; }
+      #app-main-content { padding: .85rem .75rem 1.5rem; }
+      #app-main-content > section { min-width: 0; }
+      #app-main-content .overflow-x-auto { max-width: 100%; }
+      #app-main table { min-width: 640px; }
+      #app-main input, #app-main select, #app-main textarea { font-size: 16px; }
+      #app-main button { touch-action: manipulation; }
+      #mobile-menu-button { display: inline-flex !important; }
+      #app-main .topbar-utility-actions { width: 100%; flex-wrap: wrap; }
+      #app-main .topbar-utility-actions button,
+      #app-main .topbar-utility-actions label { flex: 1 1 auto; justify-content: center; }
+    }
+    @media (prefers-reduced-motion: reduce) { #app-sidebar { transition: none; } }
+
+
+    /* STCHEAPJACK visual refresh — presentation only; keeps existing workflows intact */
+    :root {
+      --brand: #176b9a;
+      --brand-deep: #124d72;
+      --brand-soft: #eaf5fb;
+      --ink: #172b3a;
+      --muted: #647789;
+      --surface: #ffffff;
+      --line: #e2eaf0;
+    }
+    body { background: #f3f7fa !important; color: var(--ink); }
+    #app-shell { background: #f3f7fa !important; }
+    #app-sidebar {
+      background: linear-gradient(180deg, #102f45 0%, #123b56 55%, #0d293d 100%) !important;
+      border-right: 1px solid rgba(255,255,255,.08) !important;
+      box-shadow: 8px 0 28px rgba(15, 45, 66, .08);
+    }
+    #app-sidebar > div:first-child { border-color: rgba(255,255,255,.12) !important; }
+    #app-sidebar .bg-gradient-to-br { background: linear-gradient(135deg,#29a4c7,#176b9a) !important; box-shadow: 0 8px 20px rgba(21,137,176,.28); }
+    #app-sidebar nav button.step-card { border: 1px solid transparent; border-radius: 13px !important; padding-top: .72rem !important; padding-bottom: .72rem !important; }
+    #app-sidebar nav button.step-card:hover { background: rgba(255,255,255,.09) !important; border-color: rgba(255,255,255,.08); transform: translateX(2px); }
+    #app-sidebar nav button.step-card.bg-indigo-600 { background: linear-gradient(110deg,#1687b5,#176b9a) !important; box-shadow: 0 7px 18px rgba(0,0,0,.16); border-color: rgba(255,255,255,.13); }
+    #app-sidebar button[onclick="openNewSaleOrderModal();"] { background: linear-gradient(110deg,#16a783,#0d8b70) !important; box-shadow: 0 8px 18px rgba(5,150,105,.2); }
+    #app-sidebar button, #app-main button, #app-main label { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+    #app-main { background: #f3f7fa !important; }
+    #app-main header { background: rgba(255,255,255,.94) !important; border-color: #e4edf3 !important; box-shadow: 0 3px 14px rgba(20,54,75,.045) !important; backdrop-filter: blur(12px); }
+    #topbar-breadcrumb { color: #1680aa !important; letter-spacing: .12em; }
+    #topbar-page-title { color: #15364d !important; letter-spacing: -.02em; }
+    #app-main-content { padding-top: 1.7rem; padding-bottom: 2.5rem; }
+    #app-main-content h2 { letter-spacing: -.025em; }
+    #app-main-content section > div > div > h2,
+    #app-main-content section > div h2.text-xl { color: #17384f; }
+    #app-main-content .bg-white.rounded-2xl,
+    #app-main-content .bg-white.rounded-xl,
+    #app-main-content .bg-white.rounded-3xl {
+      border-color: #e2eaf0 !important;
+      box-shadow: 0 5px 18px rgba(23,55,77,.045) !important;
+    }
+    #app-main-content .bg-white.rounded-2xl:hover { box-shadow: 0 10px 26px rgba(23,55,77,.075) !important; }
+    #app-main-content input:not([type="checkbox"]):not([type="radio"]),
+    #app-main-content select, #app-main-content textarea,
+    #global-search-input {
+      border-color: #d8e4ec;
+      border-radius: 11px;
+      transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+    #app-main-content input:focus, #app-main-content select:focus, #app-main-content textarea:focus,
+    #global-search-input:focus {
+      border-color: #2392bd !important;
+      box-shadow: 0 0 0 3px rgba(35,146,189,.13) !important;
+      outline: none !important;
+    }
+    #app-main-content button.bg-indigo-600, #app-main-content button.bg-indigo-700 {
+      background: linear-gradient(110deg,#1686b4,#176b9a) !important;
+      box-shadow: 0 5px 13px rgba(23,107,154,.16);
+    }
+    #app-main-content button.bg-indigo-600:hover, #app-main-content button.bg-indigo-700:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    #app-main-content button.bg-emerald-600 { background: linear-gradient(110deg,#13a27d,#087f68) !important; }
+    #app-main-content table thead { background: #f5f9fc; }
+    #app-main-content table thead th { color: #60788a !important; }
+    #app-main-content .border-slate-200 { border-color: #e2eaf0 !important; }
+    #app-main-content .text-indigo-600, #app-main-content .text-indigo-700 { color: #167da7 !important; }
+    #app-main-content .bg-indigo-50 { background: #eaf5fb !important; }
+    #app-main-content .border-indigo-200 { border-color: #c6e3f0 !important; }
+    #toast-container > div { border-radius: 13px !important; box-shadow: 0 12px 30px rgba(15,45,66,.16) !important; }
+    @media (max-width: 767px) {
+      #app-main-content { padding-top: 1rem; }
+      #app-sidebar { box-shadow: 16px 0 36px rgba(15,45,66,.24); }
+    }
+    @media print {
+      body, #app-shell, #app-main { background: #fff !important; }
+      #app-sidebar, #app-main header { box-shadow: none !important; backdrop-filter: none !important; }
+    }
+
+
+    /* Corporate blue-and-white UI theme — styling only, no workflow changes */
+    :root {
+      --brand: #2457a6;
+      --brand-deep: #173b70;
+      --brand-soft: #edf3fc;
+      --ink: #172b45;
+      --muted: #64748b;
+      --surface: #ffffff;
+      --line: #dce5f0;
+    }
+    body, #app-shell, #app-main { background: #f4f6fa !important; color: #172b45; }
+    #app-sidebar {
+      background: linear-gradient(180deg, #10294b 0%, #15365f 58%, #0d2340 100%) !important;
+      border-right: 1px solid #203d62 !important;
+      box-shadow: 8px 0 24px rgba(16,41,75,.10);
+    }
+    #app-sidebar .bg-gradient-to-br { background: linear-gradient(135deg,#3d73bd,#2457a6) !important; box-shadow: 0 7px 18px rgba(10,35,75,.28); }
+    #app-sidebar nav button.step-card { border-radius: 9px !important; padding-top: .66rem !important; padding-bottom: .66rem !important; }
+    #app-sidebar nav button.step-card:hover { background: rgba(255,255,255,.085) !important; transform: none !important; }
+    #app-sidebar nav button.step-card.bg-indigo-600 { background: #2457a6 !important; box-shadow: inset 3px 0 0 #8db7f2, 0 3px 10px rgba(0,0,0,.12) !important; border-color: rgba(255,255,255,.10) !important; }
+    #app-sidebar button[onclick="openNewSaleOrderModal();"] { background: #16836f !important; box-shadow: 0 4px 12px rgba(5,90,75,.18) !important; }
+    #app-main header { background: #fff !important; border-color: #dce5f0 !important; box-shadow: 0 2px 8px rgba(16,41,75,.045) !important; backdrop-filter: none !important; }
+    #topbar-breadcrumb { color: #2457a6 !important; letter-spacing: .09em; }
+    #topbar-page-title { color: #142d4d !important; }
+    #app-main-content { background: #f4f6fa; }
+    #app-main-content .bg-white.rounded-2xl,
+    #app-main-content .bg-white.rounded-xl,
+    #app-main-content .bg-white.rounded-3xl {
+      border-color: #dce5f0 !important;
+      box-shadow: 0 2px 9px rgba(16,41,75,.035) !important;
+    }
+    #app-main-content .bg-white.rounded-2xl:hover { box-shadow: 0 5px 15px rgba(16,41,75,.07) !important; }
+    #app-main-content input:not([type="checkbox"]):not([type="radio"]),
+    #app-main-content select, #app-main-content textarea, #global-search-input {
+      border-color: #cbd7e6; border-radius: 8px;
+    }
+    #app-main-content input:focus, #app-main-content select:focus, #app-main-content textarea:focus,
+    #global-search-input:focus { border-color: #3973c6 !important; box-shadow: 0 0 0 3px rgba(36,87,166,.12) !important; }
+    #app-main-content button.bg-indigo-600, #app-main-content button.bg-indigo-700 {
+      background: #2457a6 !important; box-shadow: 0 2px 6px rgba(36,87,166,.16) !important;
+    }
+    #app-main-content button.bg-indigo-600:hover, #app-main-content button.bg-indigo-700:hover { background: #1b478e !important; filter: none !important; transform: translateY(-1px); }
+    #app-main-content button.bg-emerald-600 { background: #16836f !important; }
+    #app-main-content table thead { background: #eef2f7 !important; }
+    #app-main-content table thead th { color: #52657d !important; }
+    #app-main-content .border-slate-200 { border-color: #dce5f0 !important; }
+    #app-main-content .text-indigo-600, #app-main-content .text-indigo-700 { color: #2457a6 !important; }
+    #app-main-content .bg-indigo-50 { background: #edf3fc !important; }
+    #app-main-content .border-indigo-200 { border-color: #c8d8f0 !important; }
+    #app-main-content h2, #app-main-content h3 { color: #183453; }
+    @media (max-width: 767px) {
+      #app-sidebar { box-shadow: 14px 0 30px rgba(10,30,55,.25); }
+    }
+
+/* STCHEAPJACK Corporate UI v2 — layout and presentation only */
+:root{--corp-navy:#102b4e;--corp-navy-2:#173b68;--corp-blue:#2457a6;--corp-blue-2:#316fc1;--corp-teal:#16836f;--corp-bg:#f2f5f9;--corp-line:#d9e2ec;--corp-ink:#172b45;--corp-muted:#66788d;--corp-shadow:0 5px 18px rgba(16,41,75,.055)}
+html,body{font-family:Inter,Arial,sans-serif!important;background:var(--corp-bg)!important;color:var(--corp-ink)!important}
+#app-shell{background:var(--corp-bg)!important;gap:0}
+#app-sidebar{width:258px!important;min-width:258px!important;background:var(--corp-navy)!important;border:0!important;box-shadow:5px 0 22px rgba(16,41,75,.12)!important}
+#app-sidebar>div:first-child{background:var(--corp-navy)!important;border-bottom:1px solid rgba(255,255,255,.13)!important;padding:18px 16px!important}
+#app-sidebar nav{padding:12px 10px 18px!important;scrollbar-width:thin}
+#app-sidebar nav button.step-card{display:flex!important;align-items:center!important;min-height:46px!important;margin:3px 0!important;padding:9px 12px!important;border:1px solid transparent!important;border-radius:8px!important;background:transparent!important;color:#dce7f5!important;box-shadow:none!important;font-weight:600!important}
+#app-sidebar nav button.step-card:hover{background:rgba(255,255,255,.09)!important;border-color:rgba(255,255,255,.1)!important;transform:none!important}
+#app-sidebar nav button.step-card.bg-indigo-600{background:#2457a6!important;color:#fff!important;border-color:rgba(255,255,255,.15)!important;box-shadow:inset 3px 0 #9fc4ff!important}
+#app-sidebar nav .text-slate-500,#app-sidebar nav .text-slate-400{color:#9fb2ca!important}
+#app-sidebar button[onclick="openNewSaleOrderModal();"]{margin:12px 12px 16px!important;width:calc(100% - 24px)!important;min-height:42px!important;background:var(--corp-teal)!important;border-radius:8px!important;box-shadow:none!important;font-weight:700!important}
+#app-sidebar .bg-gradient-to-br{background:#2c67b3!important;box-shadow:none!important}
+#app-main{background:var(--corp-bg)!important;min-width:0}
+#app-main>header{min-height:76px!important;padding:12px 28px!important;background:#fff!important;border:0!important;border-bottom:1px solid var(--corp-line)!important;box-shadow:0 2px 8px rgba(16,41,75,.035)!important;backdrop-filter:none!important}
+#topbar-breadcrumb{font-size:10px!important;font-weight:800!important;color:var(--corp-blue)!important;letter-spacing:.13em!important}
+#topbar-page-title{font-size:17px!important;font-weight:750!important;color:var(--corp-navy)!important}
+#global-search-input{min-height:40px!important;background:#f8fafc!important;border:1px solid var(--corp-line)!important;border-radius:8px!important}
+#app-main-content{max-width:1680px;margin:0 auto;padding:28px 30px 42px!important;background:var(--corp-bg)!important}
+#app-main-content .step-view{animation:corpIn .16s ease-out}
+@keyframes corpIn{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}
+#app-main-content h2{font-weight:750!important;letter-spacing:-.025em!important;color:var(--corp-navy)!important}
+#app-main-content h3{font-weight:700!important;color:#203d60!important}
+#app-main-content p{color:var(--corp-muted)}
+#app-main-content .bg-white.rounded-2xl,#app-main-content .bg-white.rounded-xl,#app-main-content .bg-white.rounded-3xl{background:#fff!important;border:1px solid var(--corp-line)!important;border-radius:11px!important;box-shadow:var(--corp-shadow)!important}
+#app-main-content .bg-white.rounded-2xl:hover{box-shadow:0 8px 22px rgba(16,41,75,.08)!important}
+#view-dashboard>div:first-child{padding:2px 0 5px!important}
+#view-dashboard>div:first-child h2{font-size:23px!important}
+#view-dashboard>div:nth-child(2)>div{position:relative;min-height:128px;padding:21px 20px!important;border-radius:11px!important;overflow:hidden}
+#view-dashboard>div:nth-child(2)>div:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--corp-blue)}
+#view-dashboard>div:nth-child(2)>div:nth-child(2):before{background:#c28a27}
+#view-dashboard>div:nth-child(2)>div:nth-child(3):before{background:var(--corp-teal)}
+#view-dashboard>div:nth-child(2)>div:nth-child(4):before{background:#64748b}
+#view-dashboard>div:nth-child(2)>div>div:nth-child(2){font-size:27px!important;letter-spacing:-.04em!important;color:var(--corp-navy)!important}
+#view-dashboard>div:nth-child(3),#view-dashboard>div:nth-child(4)>div{border-radius:11px!important;padding:22px!important}
+#view-dashboard #dash-pipeline-grid>div{border-radius:9px!important;min-height:100px!important;padding:15px!important;background:#f9fbfd!important}
+#app-main-content table{border-collapse:separate!important;border-spacing:0!important}
+#app-main-content table thead{background:#edf2f8!important}
+#app-main-content table thead th{padding-top:12px!important;padding-bottom:12px!important;color:#52657d!important;font-size:10px!important;font-weight:800!important;letter-spacing:.055em!important;border-bottom:1px solid var(--corp-line)!important;white-space:nowrap}
+#app-main-content table tbody tr{background:#fff!important}
+#app-main-content table tbody tr:hover{background:#f7faff!important}
+#app-main-content table tbody td{border-bottom:1px solid #e9eef4!important;color:#263c56}
+#app-main-content input:not([type=checkbox]):not([type=radio]),#app-main-content select,#app-main-content textarea,#global-search-input{border:1px solid #cbd7e5!important;border-radius:7px!important;background:#fff!important;min-height:38px}
+#app-main-content input:focus,#app-main-content select:focus,#app-main-content textarea:focus,#global-search-input:focus{outline:none!important;border-color:#4b7fc2!important;box-shadow:0 0 0 3px rgba(49,111,193,.12)!important}
+#app-main-content button.bg-indigo-600,#app-main-content button.bg-indigo-700{background:var(--corp-blue)!important;border-radius:7px!important;box-shadow:none!important}
+#app-main-content button.bg-indigo-600:hover,#app-main-content button.bg-indigo-700:hover{background:#1c4789!important;transform:translateY(-1px)}
+#app-main-content button.bg-emerald-600,#app-main-content button.bg-teal-600{background:var(--corp-teal)!important;border-radius:7px!important}
+#app-main-content button.bg-slate-900{border-radius:7px!important}
+#app-main-content .rounded-xl,#app-main-content .rounded-2xl{scroll-margin-top:16px}
+#app-main-content .text-indigo-600,#app-main-content .text-indigo-700{color:var(--corp-blue)!important}
+#app-main-content .bg-indigo-50{background:#edf3fc!important}
+#app-main-content .border-slate-200{border-color:var(--corp-line)!important}
+#toast-container>div{border-radius:8px!important;box-shadow:0 10px 28px rgba(16,41,75,.16)!important}
+@media(max-width:1023px){#app-main-content{padding:22px 20px 34px!important}#app-main>header{padding:10px 18px!important}}
+@media(max-width:767px){#app-sidebar{width:min(86vw,290px)!important;min-width:0!important}#app-main-content{padding:17px 13px 28px!important}#app-main>header{padding:9px 12px!important;min-height:62px!important}#view-dashboard>div:nth-child(2)>div{min-height:108px;padding:16px!important}#view-dashboard>div:first-child h2{font-size:20px!important}}
+@media print{#app-sidebar,#app-main>header{box-shadow:none!important}#app-main-content{max-width:none!important;padding:0!important}}
+
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-600 selection:text-white">
+<!-- Toast Container -->
+<div class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0" id="toast-container"></div>
+<div aria-hidden="true" id="mobile-sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
+<div class="h-screen overflow-hidden flex bg-slate-50" id="app-shell">
+<!-- =================================================================== -->
+<!-- LEFT SIDEBAR NAVIGATION (ALWAYS VISIBLE & FULL-HEIGHT LOCKED)       -->
+<!-- =================================================================== -->
+<aside class="w-64 sm:w-72 bg-slate-900 text-slate-200 flex flex-col border-r border-slate-800 h-full shrink-0 z-30" id="app-sidebar">
+<!-- Sidebar Brand Header -->
+<div class="px-5 py-5 border-b border-slate-800 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center font-extrabold text-white text-base shadow-lg shrink-0">
+            ST
+          </div>
+<div>
+<h1 class="text-sm font-extrabold text-white tracking-tight leading-snug">STCHEAPJACK</h1>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/30">GST 36</span>
+<span class="text-[11px] text-slate-400">Hyd Units</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Primary CTA in Sidebar -->
+<div class="px-4 pt-4 pb-2">
+<button class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md inline-flex items-center justify-center gap-2 transition" onclick="openNewSaleOrderModal();">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24"><path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Book New Sale Order</span>
+</button>
+</div>
+<!-- Scrollable Navigation Menu -->
+<nav class="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+<!-- Group 1: Command & Masters -->
+<div>
+<div class="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Command &amp; Catalog</div>
+<div class="space-y-1">
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl bg-indigo-600 text-white transition flex items-center justify-between" data-step="dashboard" onclick="switchStep('dashboard')">
+<div class="flex items-center gap-2.5">
+<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div>
+<div class="text-xs font-bold">Dashboard Overview</div>
+<div class="text-[10px] opacity-80" id="step-sub-dash">Live Floor Summary</div>
+</div>
+</div>
+<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" id="badge-step-0"></span>
+</button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="tracking" onclick="switchStep('tracking')">
+<div class="flex items-center gap-2.5">
+<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24"><path d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div>
+<div class="text-xs font-bold">Order &amp; Slip Tracker</div>
+<div class="text-[10px] text-slate-400" id="step-sub-track">Search SO / Slip / Inv</div>
+</div>
+</div>
+<span class="hidden" id="badge-step-1"></span>
+</button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="masters" onclick="switchStep('masters')">
+<div class="flex items-center gap-2.5">
+<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div>
+<div class="text-xs font-bold">Products &amp; Clients</div>
+<div class="text-[10px] text-slate-400" id="step-sub-masters">0 items • 0 clients</div>
+</div>
+</div>
+<span class="hidden" id="badge-step-2"></span>
+</button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition" data-step="product-list" onclick="switchStep('product-list')"><div class="text-xs font-bold">Product List</div><div class="text-[10px] text-slate-400">Separate product register</div></button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition" data-step="delivery-challan" onclick="switchStep('delivery-challan')"><div class="text-xs font-bold">Delivery Challan</div><div class="text-[10px] text-slate-400">Unit stock transfers</div></button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="reports" onclick="switchStep('reports')">
+<div class="flex items-center gap-2.5">
+<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24"><path d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div>
+<div class="text-xs font-bold">MIS Reports &amp; CSV</div>
+<div class="text-[10px] text-slate-400" id="step-sub-reports">Date &amp; Unit Filters</div>
+</div>
+</div>
+<span class="hidden" id="badge-step-3"></span>
+</button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="users" onclick="switchStep('users')">
+<div class="flex items-center gap-2.5">
+<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div>
+<div class="text-xs font-bold">Users &amp; Rights</div>
+<div class="text-[10px] text-slate-400" id="step-sub-users">Admin • Role Access</div>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold" id="badge-step-users">RBAC</span>
+</button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="settings" onclick="switchStep('settings')">
+<div class="flex items-center gap-2.5">
+<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round"></path><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div>
+<div class="text-xs font-bold">Company Settings</div>
+<div class="text-[10px] text-slate-400" id="step-sub-settings">Firm, GST, Bank &amp; Prefixes</div>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] font-bold">CFG</span>
+</button>
+</div>
+</div>
+<!-- Group 2: 5-Stage Production Pipeline -->
+<div>
+<div class="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">5-Stage Factory Flow</div>
+<div class="space-y-1">
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="quotations" onclick="switchStep('quotations')">
+<div>
+<div class="text-[10px] font-extrabold uppercase text-teal-400">Pre-Sales</div>
+<div class="text-xs font-bold">Quotations</div>
+<div class="text-[10px] text-slate-400" id="step-sub-quot">0 quotations</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 text-xs font-extrabold" id="badge-step-quot">0</span>
+</button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="sale-orders" onclick="switchStep('sale-orders')">
+<div>
+<div class="text-[10px] font-extrabold uppercase text-indigo-400">Step 1</div>
+<div class="text-xs font-bold">Sale Orders</div>
+<div class="text-[10px] text-slate-400" id="step-sub-so">0 active orders</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 text-xs font-extrabold" id="badge-step-4">0</span>
+</button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="cutting-slips" onclick="switchStep('cutting-slips')">
+<div>
+<div class="text-[10px] font-extrabold uppercase text-amber-400">Step 2</div>
+<div class="text-xs font-bold">Cutting Slips</div>
+<div class="text-[10px] text-slate-400" id="step-sub-cut">0 slips</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 text-xs font-extrabold" id="badge-step-5">0</span>
+</button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="allocation" onclick="switchStep('allocation')">
+<div>
+<div class="text-[10px] font-extrabold uppercase text-sky-400">Step 3</div>
+<div class="text-xs font-bold">Tailor &amp; Unit</div>
+<div class="text-[10px] text-slate-400" id="step-sub-alloc">0 on floor</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 text-xs font-extrabold" id="badge-step-6">0</span>
+</button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="receiving-fg" onclick="switchStep('receiving-fg')">
+<div>
+<div class="text-[10px] font-extrabold uppercase text-emerald-400">Step 4</div>
+<div class="text-xs font-bold">Receive FG</div>
+<div class="text-[10px] text-slate-400" id="step-sub-fg">0 pcs in store</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 text-xs font-extrabold" id="badge-step-7">0</span>
+</button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="tax-invoice" onclick="switchStep('tax-invoice')">
+<div>
+<div class="text-[10px] font-extrabold uppercase text-purple-400">Step 5</div>
+<div class="text-xs font-bold">Tax Invoice</div>
+<div class="text-[10px] text-slate-400" id="step-sub-inv">0 invoices</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 text-xs font-extrabold" id="badge-step-8">0</span>
+</button>
+<button class="step-card w-full text-left px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 hover:text-white transition flex items-center justify-between" data-step="due-list" onclick="switchStep('due-list')">
+<div>
+<div class="text-[10px] font-extrabold uppercase text-amber-400">Production Control</div>
+<div class="text-xs font-bold">Manufacturing Due List</div>
+<div class="text-[10px] text-slate-400" id="step-sub-due">Pending production &amp; delivery</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 text-xs font-extrabold" id="badge-step-due">0</span>
+</button>
+</div>
+</div>
+</nav>
+<!-- Sidebar Footer: Plant Status -->
+<div class="p-4 border-t border-slate-800 bg-slate-950/50 text-[11px] text-slate-400 space-y-1">
+<div class="flex items-center justify-between">
+<span class="font-semibold text-slate-300">Cherlapally &amp; Musheerabad</span>
+<span class="inline-flex items-center gap-1 text-emerald-400 font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Live</span>
+</div>
+<div>Sale Order → Cutting → Tailor → FG → GST</div>
+</div>
+</aside>
+<!-- =================================================================== -->
+<!-- RIGHT MAIN SHELL (COMPACT TOP UTILITY BAR + SCROLLABLE WORKSPACE)   -->
+<!-- =================================================================== -->
+<div class="flex-1 flex flex-col min-w-0 h-full overflow-y-auto" id="app-main">
+<!-- Compact Top Utility Header -->
+<header class="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 sticky top-0 z-20 shadow-2xs">
+<div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+<!-- Mobile Navigation Toggle -->
+<button aria-controls="app-sidebar" aria-expanded="false" aria-label="Open navigation menu" class="hidden items-center justify-center w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100" id="mobile-menu-button" onclick="toggleMobileSidebar(true)" type="button">
+<svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Active Page Title -->
+<div class="flex items-center gap-3 min-w-0">
+<div>
+<div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600" id="topbar-breadcrumb">Overview</div>
+<h2 class="text-sm sm:text-base font-extrabold text-slate-900" id="topbar-page-title">Dashboard Overview</h2>
+</div>
+</div>
+<!-- Global Quick Search Bar -->
+<div class="flex-1 max-w-md w-full order-3 sm:order-2">
+<div class="relative">
+<svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24"><path d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<input class="w-full pl-10 pr-8 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 transition" id="global-search-input" oninput="handleGlobalSearch(this.value)" placeholder="Search Sale Order, Cutting Slip, Invoice, or Company..." type="text"/>
+<button class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-800 text-xs font-bold" id="global-search-clear" onclick="clearGlobalSearch()">✕</button>
+</div>
+</div>
+<!-- Active User & Role Switcher -->
+<div class="flex items-center gap-2 order-2 sm:order-3 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-xl">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="text-[11px] font-bold text-slate-500 hidden md:inline">Active User:</span>
+<select class="bg-transparent text-xs font-extrabold text-slate-900 focus:outline-none cursor-pointer" id="active-user-switcher" onchange="switchActiveUser(this.value)"></select>
+<button class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-indigo-700 hover:bg-indigo-50" onclick="openPinUnlockModal()" title="Switch / Verify PIN">
+              PIN
+            </button>
+</div>
+<!-- Backup & Demo Utilities -->
+<div class="topbar-utility-actions flex items-center gap-2 order-4">
+<button class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200 transition" onclick="exportBackupExcel()">
+              Export Excel (.xlsx)
+            </button>
+<label class="cursor-pointer px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold border border-indigo-200 transition">
+              Import Excel (.xlsx)
+              <input accept=".xlsx,.xls,.csv" class="hidden" onchange="importBackupExcel(event)" type="file"/>
+</label>
+<button class="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition" onclick="resetDemoFlow()">
+              Reset Demo
+            </button>
+</div>
+</div>
+</header>
+<!-- MAIN CONTENT WORKSPACE -->
+<main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-8 py-6 space-y-6" id="app-main-content">
+<!-- =============================================================== -->
+<!-- VIEW: COMPANY CONFIGURATION & SETTINGS                          -->
+<!-- =============================================================== -->
+<section class="step-view hidden tab-fade space-y-6" id="view-settings">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Company Configuration &amp; ERP Settings</h2>
+<p class="text-xs sm:text-sm text-slate-500">Configure firm header, GSTIN, Bank of Baroda details, document prefixes &amp; terms printed across Sale Orders, Cutting Slips &amp; Tax Invoices</p>
+</div>
+<div class="flex gap-2">
+<button class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" onclick="resetCompanyConfigDefaults()" type="button">
+              Restore Defaults
+            </button>
+<button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition" onclick="document.getElementById('company-settings-form').requestSubmit()" type="button">
+              Save Company Configuration ✓
+            </button>
+</div>
+</div>
+<form class="grid grid-cols-1 lg:grid-cols-12 gap-6" id="company-settings-form" onsubmit="saveCompanySettings(event)">
+<!-- Left 6 Cols: Firm Identity, Address & GST -->
+<div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+<div>
+<h3 class="text-base font-bold text-slate-900">1. Firm Profile, Tax &amp; Unit Locations</h3>
+<p class="text-xs text-slate-500">Appears on the top banner of Sale Order / Estimate &amp; GST Tax Invoices</p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<div class="sm:col-span-2">
+<label class="block text-xs font-semibold text-slate-700 mb-1">Registered Firm Name</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-extrabold uppercase" id="cfg-firm-name" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Sidebar Short Tag</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-extrabold uppercase text-center" id="cfg-short-tag" maxlength="4" required="" type="text"/>
+</div>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Registered Head Office / Billing Address</label>
+<textarea class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" id="cfg-address" required="" rows="2"></textarea>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Company GSTIN</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase" id="cfg-gstin" maxlength="15" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Contact Phone(s)</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" id="cfg-phone" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Official Email</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" id="cfg-email" required="" type="email"/>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Home State Code &amp; Jurisdiction</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" id="cfg-jurisdiction" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Factory / Plant Units Label</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" id="cfg-units-label" required="" type="text"/>
+</div>
+</div>
+</div>
+<!-- Right 6 Cols: Bank Details, Document Series & Terms -->
+<div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+<div>
+<h3 class="text-base font-bold text-slate-900">2. Banker Details, Series Prefixes &amp; Print Terms</h3>
+<p class="text-xs text-slate-500">Printed in the footer of Sale Orders and Tax Invoices</p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Bank Name</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase" id="cfg-bank-name" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Bank Account No.</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" id="cfg-bank-ac" required="" type="text"/>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">IFSC Code</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase" id="cfg-bank-ifsc" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Branch Name</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" id="cfg-bank-branch" required="" type="text"/>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Sale Order Prefix</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" id="cfg-so-prefix" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Tax Invoice Prefix</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" id="cfg-inv-prefix" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Default GST Slab (%)</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white" id="cfg-default-gst">
+<option value="5">5% GST</option>
+<option value="12">12% GST</option>
+<option value="18">18% GST</option>
+<option value="0">0% Exempt</option>
+</select>
+</div>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Terms &amp; Conditions (One line per point)</label>
+<textarea class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" id="cfg-terms" required="" rows="4"></textarea>
+</div>
+<button class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition" type="submit">
+              Save All Company Settings ✓
+            </button>
+</div>
+</form>
+</section>
+<!-- =============================================================== -->
+<!-- VIEW: USERS & ROLE-BASED ACCESS RIGHTS (RBAC)                   -->
+<!-- =============================================================== -->
+<section class="step-view hidden tab-fade space-y-6" id="view-users">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Users &amp; Role-Based Access Rights</h2>
+<p class="text-xs sm:text-sm text-slate-500">Manage staff logins for <strong>Cherlapally</strong> &amp; <strong>Musheerabad</strong> units and control module permissions, approvals &amp; Excel export rights</p>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<span class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold" id="users-active-banner">Logged in as Admin</span>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Left 4 Cols: Add New Staff User -->
+<div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+<div>
+<h3 class="text-base font-bold text-slate-900">Add Staff User &amp; Role</h3>
+<p class="text-xs text-slate-500">Assign unit, role preset, and 4-digit shop-floor PIN</p>
+</div>
+<form class="space-y-3" onsubmit="addSystemUser(event)">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" id="usr-name" placeholder="e.g., Ramesh Kumar" required="" type="text"/>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Username / ID</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" id="usr-login" placeholder="e.g., ramesh.cut" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">4-Digit PIN</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-extrabold tracking-widest text-center" id="usr-pin" maxlength="4" pattern="[0-9]{4}" required="" type="text" value="1234"/>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Role Template</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="usr-role">
+<option value="Admin">Admin (Full Control)</option>
+<option value="Sales &amp; Billing">Sales &amp; Billing</option>
+<option value="Cutting Master">Cutting Master</option>
+<option value="Floor Supervisor">Floor Supervisor</option>
+<option value="Accounts &amp; MIS">Accounts &amp; MIS</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Unit</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="usr-unit">
+<option value="All Units (Hyd)">All Units (Hyd)</option>
+<option value="Cherlapally Unit">Cherlapally Unit</option>
+<option value="Musheerabad Unit">Musheerabad Unit</option>
+</select>
+</div>
+</div>
+<button class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition" type="submit">
+                + Create User &amp; Assign Rights
+              </button>
+</form>
+</div>
+<!-- Right 8 Cols: Active Users Directory & Permission Matrix -->
+<div class="lg:col-span-8 space-y-6">
+<!-- Users Table -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-4 border-b border-slate-100 flex items-center justify-between">
+<h3 class="text-sm font-bold text-slate-900">Registered ERP Users</h3>
+<span class="text-xs font-semibold text-indigo-600" id="users-count-badge">0 users</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3 px-4">User &amp; Login ID</th>
+<th class="py-3 px-4">Role &amp; Unit</th>
+<th class="py-3 px-4">PIN</th>
+<th class="py-3 px-4">Status</th>
+<th class="py-3 px-4 text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-xs" id="users-list-tbody"></tbody>
+</table>
+</div>
+</div>
+<!-- Interactive Granular Rights Matrix -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div>
+<h3 class="text-sm font-bold text-slate-900">Granular Permissions Matrix (Click Checkboxes to Toggle Rights)</h3>
+<p class="text-[11px] text-slate-500">Changes take effect immediately across sidebar navigation and action buttons</p>
+</div>
+<button class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold self-start sm:self-auto" onclick="saveFlowState(); showToast('Saved user rights &amp; permissions.', 'success');">
+                  Save Rights ✓
+                </button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-center border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+<th class="py-3 px-3 text-left">User / Role</th>
+<th class="py-3 px-2">1. Sale Orders</th>
+<th class="py-3 px-2">2. Cutting Slips</th>
+<th class="py-3 px-2">3. Tailor &amp; Unit</th>
+<th class="py-3 px-2">4. Receive FG</th>
+<th class="py-3 px-2">5. Tax Invoice</th>
+<th class="py-3 px-2">Catalog &amp; Reports</th>
+<th class="py-3 px-2">Excel Export</th>
+<th class="py-3 px-2">Manage Users</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-xs" id="rights-matrix-tbody"></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- =============================================================== -->
+<!-- VIEW: MIS REPORTS & ANALYTICS WITH FILTERS                      -->
+<!-- =============================================================== -->
+<section class="step-view hidden tab-fade space-y-6" id="view-reports">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">MIS Reports &amp; Operational Analytics</h2>
+<p class="text-xs sm:text-sm text-slate-500">Filter production, tailor piece-rate wages, fabric valuation &amp; GST sales registers by date, client, unit, or tailor</p>
+</div>
+<div class="flex flex-wrap gap-2">
+<button class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" onclick="resetReportFilters()">
+              Reset Filters
+            </button>
+<button class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition" onclick="exportCurrentReportCsv()">
+              Export CSV (Excel)
+            </button>
+<button class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition" onclick="printCurrentReport()">
+              Print Report
+            </button>
+</div>
+</div>
+<!-- Multi-Criteria Report Filter Bar -->
+<div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+<div>
+<label class="block text-[11px] font-bold text-slate-600 mb-1">From Date</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="rep-date-from" onchange="renderReportsPage()" type="date"/>
+</div>
+<div>
+<label class="block text-[11px] font-bold text-slate-600 mb-1">To Date</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="rep-date-to" onchange="renderReportsPage()" type="date"/>
+</div>
+<div>
+<label class="block text-[11px] font-bold text-slate-600 mb-1">Client / Hospital</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="rep-filter-client" onchange="renderReportsPage()">
+<option value="ALL">All Clients &amp; Hospitals</option>
+</select>
+</div>
+<div>
+<label class="block text-[11px] font-bold text-slate-600 mb-1">Production Unit</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="rep-filter-unit" onchange="renderReportsPage()">
+<option value="ALL">All Units</option>
+<option value="Cherlapally">Cherlapally Unit</option>
+<option value="Musheerabad">Musheerabad Unit</option>
+</select>
+</div>
+<div>
+<label class="block text-[11px] font-bold text-slate-600 mb-1">Tailor / Master</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="rep-filter-tailor" onchange="renderReportsPage()">
+<option value="ALL">All Tailors &amp; Masters</option>
+</select>
+</div>
+<div>
+<label class="block text-[11px] font-bold text-slate-600 mb-1">Order Stage</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="rep-filter-stage" onchange="renderReportsPage()">
+<option value="ALL">All Stages</option>
+<option value="New Sale Order">New Sale Order</option>
+<option value="Cutting Slip Generated">Cutting Slip Generated</option>
+<option value="Allocated to Tailor">Allocated to Tailor</option>
+<option value="Finished Goods Received">Finished Goods Received</option>
+<option value="Tax Invoice Raised">Tax Invoice Raised</option>
+</select>
+</div>
+</div>
+<!-- Report Section Switcher Tabs -->
+<div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+<button class="rep-tab-btn px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold" id="rep-tab-ORDERS" onclick="switchReportTab('ORDERS')">
+1. Sale Orders &amp; Stage Register
+            </button>
+<button class="rep-tab-btn px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold" id="rep-tab-TAILOR" onclick="switchReportTab('TAILOR')">
+2. Tailor Piece-Rate Wages &amp; Unit Output
+            </button>
+<button class="rep-tab-btn px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold" id="rep-tab-FABRIC" onclick="switchReportTab('FABRIC')">
+3. Fabric Consumption &amp; Stock Valuation
+            </button>
+<button class="rep-tab-btn px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold" id="rep-tab-GST" onclick="switchReportTab('GST')">
+4. GST Tax &amp; Sales Register (GSTR-1 Ready)
+            </button>
+</div>
+</div>
+<!-- Report Summary KPI Strip -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+<div class="text-[11px] font-bold uppercase text-slate-400">Filtered Order Value</div>
+<div class="text-xl font-extrabold text-slate-900 mt-1" id="rep-kpi-1">₹0</div>
+<div class="text-xs text-slate-500 mt-0.5" id="rep-kpi-1-sub">0 orders • 0 pcs</div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+<div class="text-[11px] font-bold uppercase text-slate-400">Tailor Piece-Rate Wages</div>
+<div class="text-xl font-extrabold text-indigo-700 mt-1" id="rep-kpi-2">₹0</div>
+<div class="text-xs text-slate-500 mt-0.5" id="rep-kpi-2-sub">0 stitched pcs logged</div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+<div class="text-[11px] font-bold uppercase text-slate-400">Cloth Stock Valuation</div>
+<div class="text-xl font-extrabold text-amber-700 mt-1" id="rep-kpi-3">₹0</div>
+<div class="text-xs text-slate-500 mt-0.5" id="rep-kpi-3-sub">0 meters in warehouse</div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+<div class="text-[11px] font-bold uppercase text-slate-400">Filtered GST Sales Total</div>
+<div class="text-xl font-extrabold text-emerald-700 mt-1" id="rep-kpi-4">₹0</div>
+<div class="text-xs text-slate-500 mt-0.5" id="rep-kpi-4-sub">Includes ₹0 GST tax</div>
+</div>
+</div>
+<!-- Report Data Table Container -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<h3 class="text-sm font-bold text-slate-900" id="rep-table-title">Sale Orders &amp; Stage Register</h3>
+<span class="text-xs font-semibold text-indigo-600" id="rep-row-count">0 records</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead id="rep-table-head"></thead>
+<tbody class="divide-y divide-slate-100 text-xs" id="rep-table-body"></tbody>
+</table>
+</div>
+</div>
+</section>
+<div id="product-details-modal" class="hidden fixed inset-0 z-[100] items-center justify-center bg-slate-950/70 p-3 sm:p-6" onclick="if(event.target===this)closeProductDetails()"><div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-y-auto"><div class="sticky top-0 z-10 bg-white border-b border-slate-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3"><div><div class="font-extrabold text-slate-900">Full Product Details</div><div class="text-xs text-slate-500">Product image and complete saved specifications</div></div><div class="flex items-center gap-2"><button type="button" onclick="printProductDetails()" class="rounded-lg px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">⎙ Print / Save as PDF</button><button type="button" onclick="closeProductDetails()" class="rounded-lg px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">✕ Close</button></div></div><div id="product-details-content" class="p-5 sm:p-6"></div></div></div>
+<!-- =============================================================== -->
+<!-- VIEW: PRODUCTS & CLIENTS MASTER CATALOG                         -->
+<!-- =============================================================== -->
+<section class="step-view hidden tab-fade space-y-5" id="view-product-list">
+<div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-xl font-extrabold">Product List</h2><p class="text-sm text-slate-500">Separate searchable register of all products in the master catalog.</p></div><div class="flex flex-wrap gap-2"><button class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm" onclick="printProductListPage()" type="button">⎙ Print / Save as PDF</button><button class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold" onclick="switchStep('masters')">Add / Manage Products</button></div></div>
+<div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+<div class="p-4 border-b border-slate-100 space-y-3">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+<input class="w-full px-3 py-2 border rounded-xl text-sm" id="product-list-search" oninput="renderProductListPage()" placeholder="Search product name / product code..."/>
+<select class="w-full px-3 py-2 border rounded-xl text-sm bg-white" id="product-list-client-filter" onchange="renderProductListPage()"><option value="ALL">All Clients</option></select>
+<select class="w-full px-3 py-2 border rounded-xl text-sm bg-white" id="product-list-gender-filter" onchange="renderProductListPage()"><option value="ALL">All Gender / Fit</option><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="UNISEX">Unisex</option></select>
+<input class="w-full px-3 py-2 border rounded-xl text-sm" id="product-list-cloth-filter" oninput="renderProductListPage()" placeholder="Filter by cloth quality..."/>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-2"><button class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold" onclick="resetProductListFilters()" type="button">Reset Filters</button><span class="text-xs font-bold text-indigo-600" id="product-list-count">0 products</span></div>
+</div>
+<div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="p-3">Product Code</th><th class="p-3">Product</th><th class="p-3">Client Name / Code</th><th class="p-3">Cloth</th><th class="p-3">Pattern</th><th class="p-3 text-right">Rate</th><th class="p-3 text-right">Action</th></tr></thead><tbody id="product-list-tbody"></tbody></table></div>
+</div>
+</section>
+<section class="step-view hidden tab-fade space-y-5" id="view-delivery-challan">
+<div><h2 class="text-xl font-extrabold">Delivery Challan — Unit Stock Transfer</h2><p class="text-sm text-slate-500">Create a challan when sending stock from one unit to another. Print layout follows the Sale Order document style.</p></div>
+<div class="bg-white border border-slate-200 rounded-2xl p-5"><form class="space-y-4" id="dc-form" onsubmit="saveDeliveryChallan(event)"><div class="grid grid-cols-1 md:grid-cols-3 gap-3"><div><label class="block text-xs font-bold mb-1">Challan Date</label><input class="w-full p-2 border rounded-lg" id="dc-date" required="" type="date"/></div><div><label class="block text-xs font-bold mb-1">Dispatch From</label><select class="w-full p-2 border rounded-lg" id="dc-from"><option>Cherlapally Unit</option><option>Musheerabad Unit</option><option>Main Store</option></select></div><div><label class="block text-xs font-bold mb-1">Deliver To</label><select class="w-full p-2 border rounded-lg" id="dc-to"><option>Musheerabad Unit</option><option>Cherlapally Unit</option><option>Main Store</option></select></div></div><div class="grid grid-cols-1 md:grid-cols-3 gap-3"><div><label class="block text-xs font-bold mb-1">Vehicle / Transport</label><input class="w-full p-2 border rounded-lg" id="dc-vehicle" placeholder="Vehicle number / transporter"/></div><div class="md:col-span-2"><label class="block text-xs font-bold mb-1">Purpose</label><input class="w-full p-2 border rounded-lg" id="dc-purpose" placeholder="Stock transfer / production issue / returned stock"/></div></div><div class="flex flex-wrap gap-2 items-end"><div class="flex-1 min-w-[220px]"><label class="block text-xs font-bold mb-1">Product</label><select class="w-full p-2 border rounded-lg" id="dc-product"></select></div><div class="w-28"><label class="block text-xs font-bold mb-1">Quantity</label><input class="w-full p-2 border rounded-lg" id="dc-qty" min="1" type="number" value="1"/></div><button class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold" onclick="addDCLine()" type="button">+ Add Item</button></div><div class="border rounded-xl overflow-hidden"><table class="w-full text-sm"><thead class="bg-slate-50 text-xs"><tr><th class="p-2 text-left">Product</th><th class="p-2 text-right">Qty</th><th class="p-2"></th></tr></thead><tbody id="dc-draft-tbody"></tbody></table><div class="p-3 text-right text-xs font-bold bg-slate-50">Total Qty: <span id="dc-draft-total">0</span></div></div><div><label class="block text-xs font-bold mb-1">Remarks</label><input class="w-full p-2 border rounded-lg" id="dc-remarks" placeholder="Optional remarks"/></div><div class="text-right"><button class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold" type="submit">Save &amp; Print Delivery Challan</button></div></form></div>
+<div class="bg-white border border-slate-200 rounded-2xl overflow-hidden"><div class="p-4 border-b font-bold">Previous Delivery Challans</div><div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50 text-xs"><tr><th class="p-3">Challan No.</th><th class="p-3">Date</th><th class="p-3">From</th><th class="p-3">To</th><th class="p-3 text-right">Qty</th><th class="p-3 text-right">Action</th></tr></thead><tbody id="dc-list-tbody"></tbody></table></div></div>
+</section>
+<section class="step-view hidden tab-fade space-y-6" id="view-masters">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Products, Clients &amp; Client-Wise SKU Catalog</h2>
+<p class="text-xs sm:text-sm text-slate-500">Define base garments &amp; assign <strong>Client-Wise SKUs</strong> (different SKU code, rate, cloth/colour &amp; photo per Client + Product) for instant auto-fill in Sale Orders</p>
+</div>
+<button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs self-start sm:self-auto transition" onclick="openNewSaleOrderModal()">
+            + Book Sale Order Using Masters →
+          </button>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- LEFT COLUMN: ADD & MANAGE PRODUCTS (GARMENT TEMPLATES) -->
+<div class="lg:col-span-6 space-y-4">
+<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+<div class="flex items-center justify-between mb-1">
+<h3 class="text-base font-bold text-slate-900" id="prod-form-title">Add New Garment / Uniform Product</h3>
+<button class="hidden px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold" id="prod-cancel-edit-btn" onclick="cancelEditMasterProduct()" type="button">
+                  Cancel Edit
+                </button>
+</div>
+<p class="text-xs text-slate-500 mb-4">Define or update standard cutting specs, cloth, collar, wholesale rate &amp; garment photo</p>
+<form class="space-y-3" onsubmit="addMasterProduct(event)">
+<div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+<div class="sm:col-span-2">
+<label class="block text-xs font-semibold text-slate-700 mb-1">Garment / Product Name</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" id="prod-name" placeholder="e.g., FEMALE NURSE PANT SHIRT" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Base SKU Code</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-extrabold uppercase" id="prod-sku" placeholder="e.g., SKU-NPS-01" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Default Rate (₹)</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" id="prod-rate" min="1" required="" type="number" value="720"/>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Gender / Fit</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="prod-gender">
+<option value="FEMALE">FEMALE</option>
+<option value="MALE">MALE</option>
+<option value="UNISEX">UNISEX</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Cloth Quality</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" id="prod-cloth" required="" type="text" value="Alaskar"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Default Colour</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" id="prod-colour" required="" type="text" value="White"/>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Collar Style</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" id="prod-collar" required="" type="text" value="Yashoda Collar"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Bottom / Male Pattern</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" id="prod-bottom" required="" type="text" value="Nada Phyajam"/>
+</div>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Top / Shirt Pattern &amp; Embroidery Spec</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" id="prod-pattern" required="" type="text" value="3 Tucks Shirt Pattern Down 2 Pocket Front Open Buttons"/>
+</div>
+<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-14 h-14 rounded-lg border border-slate-300 bg-white flex items-center justify-center overflow-hidden shrink-0 text-[10px] font-bold text-slate-400" id="prod-img-preview-box">
+                      NO PHOTO
+                    </div>
+<div class="min-w-0">
+<div class="text-xs font-bold text-slate-800">Garment / Uniform Photo</div>
+<div class="text-[11px] text-slate-500 truncate" id="prod-img-filename">Optional — auto-fills Cutting Slip preview</div>
+</div>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<label class="cursor-pointer px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition">
+                      Upload Image
+                      <input accept="image/*" class="hidden" id="prod-image-file" onchange="handleMasterProductImageUpload(event)" type="file"/>
+</label>
+<button class="hidden px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold" id="prod-img-clear-btn" onclick="clearMasterProductDraftImage()" type="button">
+                      ✕
+                    </button>
+</div>
+</div>
+<button class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition" id="prod-submit-btn" type="submit">
+                  + Save Product to Catalog
+                </button>
+</form>
+</div>
+<!-- Saved Products List -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div><h3 class="text-sm font-bold text-slate-900">Client-Wise Product Catalogue</h3><p class="text-[11px] text-slate-500">Choose a client to see its mapped products, then open a full specification sheet.</p></div>
+<div class="flex items-center gap-2"><select class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold min-w-[210px]" id="product-client-filter" onchange="renderClientProductCatalogue()"><option value="">Select Client / Hospital</option></select><span class="text-xs font-semibold text-indigo-600 whitespace-nowrap" id="master-prod-count">0 products</span></div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3 px-4">Product / Style</th>
+<th class="py-3 px-4">Client SKU</th>
+<th class="py-3 px-4">Cloth &amp; Colour</th>
+<th class="py-3 px-4">Rate (₹)</th>
+<th class="py-3 px-4 text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-xs" id="master-products-tbody"></tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN: ADD & MANAGE CLIENTS / COMPANIES -->
+<div class="lg:col-span-6 space-y-4">
+<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+<h3 class="text-base font-bold text-slate-900 mb-1">Add New Client / Hospital / Company</h3>
+<p class="text-xs text-slate-500 mb-4">Store GSTIN, billing location &amp; contact details for instant Sale Orders &amp; Tax Invoices</p>
+<form class="space-y-3" onsubmit="addMasterClient(event)">
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<div class="sm:col-span-2">
+<label class="block text-xs font-semibold text-slate-700 mb-1">Hospital / Company Name</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" id="cli-name" placeholder="e.g., Yashoda Hospitals Secunderabad" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Client Code</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" id="cli-code" placeholder="e.g., 1088" required="" type="text"/>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">15-Digit GSTIN (Free Official GST Verification)</label>
+<div class="flex gap-1.5">
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase" id="cli-gstin" maxlength="15" oninput="handleGstinAutoFetch(this.value, 'master')" placeholder="36AAACY4912K1Z2" required="" type="text"/>
+<button class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold shrink-0" onclick="fetchGstinDetails(document.getElementById('cli-gstin').value, 'master', true)" type="button">
+                        Verify GSTIN
+                      </button>
+</div>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Sector / Category</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="cli-category">
+<option value="Hospital &amp; Healthcare">Hospital &amp; Healthcare</option>
+<option value="Industrial &amp; Pharma">Industrial &amp; Pharma</option>
+<option value="Corporate &amp; Hospitality">Corporate &amp; Hospitality</option>
+<option value="Retail / Wholesale Dealer">Retail / Wholesale Dealer</option>
+</select>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Contact Person &amp; Phone</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" id="cli-contact" placeholder="Purchase Dept • +91 98490 11223" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">City / Delivery Address</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" id="cli-city" required="" type="text" value="Hyderabad, Telangana"/>
+</div>
+</div>
+<button class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition" type="submit">
+                  + Save Client / Company
+                </button>
+</form>
+</div>
+<!-- Saved Clients List -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-4 border-b border-slate-100 flex items-center justify-between">
+<h3 class="text-sm font-bold text-slate-900">Saved Clients &amp; Companies Directory</h3>
+<span class="text-xs font-semibold text-emerald-700" id="master-cli-count">0 clients</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3 px-4">Client / Hospital</th>
+<th class="py-3 px-4">GSTIN &amp; Category</th>
+<th class="py-3 px-4">Contact</th>
+<th class="py-3 px-4 text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-xs" id="master-clients-tbody"></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+<!-- CLIENT-WISE PRODUCT SKU MAPPING (EACH PRODUCT & CLIENT DIFFERENT SKUs) -->
+<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+<div>
+<h3 class="text-base font-extrabold text-slate-900">Client-Wise Product SKU Matrix (Each Client &amp; Product Different SKU)</h3>
+<p class="text-xs text-slate-500">Assign unique hospital/client-specific SKU codes, contract rates, custom cloth/colour specs, and optional photo overrides per Client + Product</p>
+</div>
+<span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold self-start sm:self-auto" id="master-csku-count">0 client SKUs</span>
+</div>
+<form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200" onsubmit="addClientProductSku(event)">
+<div class="lg:col-span-3">
+<label class="block text-[11px] font-bold text-slate-700 mb-1">Select Client / Hospital *</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white" id="csku-client-select" required=""></select>
+</div>
+<div class="lg:col-span-3">
+<label class="block text-[11px] font-bold text-slate-700 mb-1">Select Base Product *</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white" id="csku-product-select" onchange="prefillClientSkuFromProduct(this.value)" required=""></select>
+</div>
+<div class="lg:col-span-2">
+<label class="block text-[11px] font-bold text-slate-700 mb-1">Client SKU Code *</label>
+<input class="w-full px-3 py-2 rounded-xl border border-indigo-300 text-xs font-extrabold uppercase bg-white" id="csku-code" placeholder="e.g., YSH-NUR-WHT" required="" type="text"/>
+</div>
+<div class="lg:col-span-2">
+<label class="block text-[11px] font-bold text-slate-700 mb-1">Client Contract Rate (₹) *</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-extrabold bg-white" id="csku-rate" min="1" required="" step="0.01" type="number" value="720"/>
+</div>
+<div class="lg:col-span-2">
+<label class="block text-[11px] font-bold text-slate-700 mb-1">Client Shade / Spec</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" id="csku-spec" placeholder="e.g., Rama Green Piping" type="text"/>
+</div>
+<div class="lg:col-span-9">
+<label class="block text-[11px] font-bold text-slate-700 mb-1">Client-Specific Item Description / Embroidery Override</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="csku-desc" placeholder="e.g., YASHODA NURSE PANT SHIRT WITH HOSPITAL CHEST LOGO" type="text"/>
+</div>
+<div class="lg:col-span-3">
+<button class="w-full py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition" type="submit">
+                + Save Client SKU Mapping
+              </button>
+</div>
+</form>
+<div class="overflow-x-auto border border-slate-200 rounded-xl">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3 px-4">Client / Hospital</th>
+<th class="py-3 px-4">Base Product</th>
+<th class="py-3 px-4">Client SKU Code</th>
+<th class="py-3 px-4">Client Custom Spec / Description</th>
+<th class="py-3 px-4 text-right">Client Rate (₹)</th>
+<th class="py-3 px-4 text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-xs" id="master-csku-tbody"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- =============================================================== -->
+<!-- VIEW: END-TO-END ORDER, SLIP & INVOICE TRACKING                 -->
+<!-- =============================================================== -->
+<section class="step-view hidden tab-fade space-y-6" id="view-tracking">
+<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Live Order, Cutting Slip &amp; Tax Invoice Tracker</h2>
+<p class="text-xs sm:text-sm text-slate-500">Search by <strong>Sale Order No.</strong> (e.g. <code>AM-H/26-27/2716</code>), <strong>Cutting Slip</strong> (<code>CS-2716</code>), <strong>Invoice No.</strong> (<code>STC/26-27/0415</code>), <strong>Company/Hospital Name</strong>, or <strong>Tailor</strong></p>
+</div>
+<div class="flex gap-2">
+<button class="track-pill px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold" id="track-pill-ALL" onclick="filterTrackingCategory('ALL')">All Records</button>
+<button class="track-pill px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold" id="track-pill-SO" onclick="filterTrackingCategory('SO')">Sale Orders</button>
+<button class="track-pill px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold" id="track-pill-SLIP" onclick="filterTrackingCategory('SLIP')">Cutting Slips</button>
+<button class="track-pill px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold" id="track-pill-INV" onclick="filterTrackingCategory('INV')">Tax Invoices</button>
+</div>
+</div>
+<div class="relative">
+<svg class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24"><path d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<input class="w-full pl-12 pr-24 py-3.5 rounded-2xl border-2 border-indigo-200 focus:border-indigo-600 focus:outline-none text-sm font-semibold text-slate-900 bg-slate-50" id="tracking-search-box" oninput="syncTrackingSearch(this.value)" placeholder="Type Sale Order ID, Cutting Slip No., Tax Invoice No., Hospital/Company Name, GSTIN, or Tailor Name..." type="text"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold" onclick="clearGlobalSearch()">Clear</button>
+</div>
+<div class="text-xs font-semibold text-slate-500" id="tracking-summary-bar">Showing all tracked orders, slips &amp; invoices</div>
+</div>
+<!-- Unified Timeline Tracking Cards -->
+<div class="space-y-4" id="tracking-results-grid"></div>
+</section>
+<!-- =============================================================== -->
+<!-- VIEW 0: DASHBOARD OVERVIEW                                      -->
+<!-- =============================================================== -->
+<section class="step-view tab-fade space-y-6" id="view-dashboard">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Dashboard Overview — STCHEAPJACK</h2>
+<p class="text-xs sm:text-sm text-slate-500">Live shop-floor snapshot across <strong>Cherlapally</strong> &amp; <strong>Musheerabad</strong> units • Click any card to jump directly into that stage</p>
+</div>
+<div class="flex flex-wrap gap-2">
+<button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition" onclick="openNewSaleOrderModal()">
+              + Book Sale Order
+            </button>
+<button class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition" onclick="switchStep('cutting-slips')">
+              Print Cutting Slips
+            </button>
+</div>
+</div>
+<!-- 4 Real-Time KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="cursor-pointer bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 p-5 shadow-xs transition" onclick="switchStep('sale-orders')">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Sale Order Book Value</span>
+<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">Step 1</span>
+</div>
+<div class="text-2xl font-extrabold text-slate-900 mt-2" id="dash-kpi-so-val">₹0</div>
+<div class="text-xs text-slate-500 mt-1" id="dash-kpi-so-sub">0 active orders • 0 pairs</div>
+</div>
+<div class="cursor-pointer bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 p-5 shadow-xs transition" onclick="switchStep('allocation')">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tailor &amp; Unit WIP</span>
+<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[11px] font-bold">Steps 2–3</span>
+</div>
+<div class="text-2xl font-extrabold text-slate-900 mt-2" id="dash-kpi-wip-pcs">0 pcs</div>
+<div class="text-xs text-slate-500 mt-1" id="dash-kpi-wip-wages">Accrued Tailor Wages: ₹0</div>
+</div>
+<div class="cursor-pointer bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 p-5 shadow-xs transition" onclick="switchStep('receiving-fg')">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Finished Goods Store</span>
+<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold">Step 4</span>
+</div>
+<div class="text-2xl font-extrabold text-emerald-700 mt-2" id="dash-kpi-fg-pcs">0 pcs</div>
+<div class="text-xs text-slate-500 mt-1" id="dash-kpi-fg-cartons">0 packed cartons ready to bill</div>
+</div>
+<div class="cursor-pointer bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 p-5 shadow-xs transition" onclick="switchStep('tax-invoice')">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">GST Tax Billed</span>
+<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">Step 5</span>
+</div>
+<div class="text-2xl font-extrabold text-slate-900 mt-2" id="dash-kpi-inv-val">₹0</div>
+<div class="text-xs text-slate-500 mt-1" id="dash-kpi-inv-sub">0 GST Tax Invoices issued</div>
+</div>
+</div>
+<!-- Visual 5-Stage Production Pipeline Tracker -->
+<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+<div class="flex items-center justify-between mb-4">
+<div>
+<h3 class="text-base font-bold text-slate-900">End-to-End 5-Stage Manufacturing Pipeline</h3>
+<p class="text-xs text-slate-500">Click any stage box below to open that department's live queue</p>
+</div>
+<span class="text-xs font-semibold text-indigo-600">Real-Time Floor Sync</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-5 gap-3" id="dash-pipeline-grid"></div>
+</div>
+<!-- Two-Column Live Floor Activity & Fabric Stock Summary -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Left: Active Orders & Tailor Allocation Status -->
+<div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-base font-bold text-slate-900">Active Orders &amp; Floor Stage Tracker</h3>
+<button class="text-xs font-semibold text-indigo-600 hover:underline" onclick="switchStep('sale-orders')">Manage All Orders →</button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+<th class="py-2.5 px-2">SNo. &amp; Client</th>
+<th class="py-2.5 px-2">Style &amp; Qty</th>
+<th class="py-2.5 px-2">Current Stage</th>
+<th class="py-2.5 px-2 text-right">Quick Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-xs" id="dash-orders-tbody"></tbody>
+</table>
+</div>
+</div>
+<!-- Right: Cutting Room Fabric Balances & Tailor Progress -->
+<div class="lg:col-span-5 space-y-6">
+<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-base font-bold text-slate-900">Tailor &amp; Unit Stitching Progress</h3>
+<button class="text-xs font-semibold text-indigo-600 hover:underline" onclick="switchStep('allocation')">Floor Ledger →</button>
+</div>
+<div class="space-y-3" id="dash-tailor-list"></div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-base font-bold text-slate-900">Warehouse Cloth Roll Stock</h3>
+<button class="text-xs font-semibold text-indigo-600 hover:underline" onclick="switchStep('cutting-slips')">Cutting Room →</button>
+</div>
+<div class="space-y-2.5" id="dash-fabric-list"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- =============================================================== -->
+<!-- STEP 1: SALE ORDERS                                             -->
+<!-- =============================================================== -->
+<section class="step-view hidden tab-fade space-y-6" id="view-quotations">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Quotations — STCHEAPJACK</h2>
+<p class="text-xs sm:text-sm text-slate-500">Create client quotations, print in Sale Order format, or convert into a Sale Order</p>
+</div>
+<button class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-xs" onclick="openQuotationPageOrModal()">
+      + Create Quotation
+    </button>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3.5 px-4">Quotation No. &amp; Date</th>
+<th class="py-3.5 px-4">Client / Hospital &amp; GSTIN</th>
+<th class="py-3.5 px-4">Garment &amp; Cloth</th>
+<th class="py-3.5 px-4">Qty</th>
+<th class="py-3.5 px-4">Quoted Total</th>
+<th class="py-3.5 px-4">Status</th>
+<th class="py-3.5 px-4 text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-sm" id="quotations-tbody"></tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="step-view hidden tab-fade space-y-6" id="view-sale-orders">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Step 1: Customer &amp; Hospital Sale Orders</h2>
+<p class="text-xs sm:text-sm text-slate-500">Book uniform or bedsheet sale orders with size ratios, cloth specs &amp; rates, then click <strong>Generate Cutting Slip →</strong></p>
+</div>
+<button class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs self-start sm:self-auto transition" onclick="openNewSaleOrderModal()">
+            + Book New Sale Order
+          </button>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3.5 px-4">Sale Order &amp; Date</th>
+<th class="py-3.5 px-4">Hospital / Client &amp; GSTIN</th>
+<th class="py-3.5 px-4">Garment Style, Cloth &amp; Colour</th>
+<th class="py-3.5 px-4">Size Ratio &amp; Pairs</th>
+<th class="py-3.5 px-4">Order Value (₹)</th>
+<th class="py-3.5 px-4">Current Stage</th>
+<th class="py-3.5 px-4 text-right">Next Step Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-sm" id="sale-orders-tbody"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- =============================================================== -->
+<!-- STEP 2: CUTTING SLIPS (WITH IMAGE PREVIEW & FABRIC STOCK)       -->
+<!-- =============================================================== -->
+<section class="step-view hidden tab-fade space-y-6" id="view-cutting-slips">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Step 2: Cutting Master Slips &amp; Garment Preview</h2>
+<p class="text-xs sm:text-sm text-slate-500">Print or customize the two-column Cutting Slip with Garment Photo, issue fabric meters, and send to <strong>Tailor &amp; Unit Allocation →</strong></p>
+</div>
+<button class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold self-start sm:self-auto" onclick="switchStep('sale-orders')">
+            ← Back to Sale Orders
+          </button>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3.5 px-4">Cutting Slip / SNo.</th>
+<th class="py-3.5 px-4">Style, Collar &amp; Pattern Specs</th>
+<th class="py-3.5 px-4">Cloth &amp; Est. Meters</th>
+<th class="py-3.5 px-4">Size Breakdown</th>
+<th class="py-3.5 px-4">Status</th>
+<th class="py-3.5 px-4 text-right">Slip &amp; Floor Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-sm" id="cutting-slips-tbody"></tbody>
+</table>
+</div>
+</div>
+<!-- Compact Warehouse Fabric Roll Balance Bar -->
+<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-sm font-bold text-slate-900">Cutting Room Fabric Roll Balances (Live Meters)</h3>
+<span class="text-xs text-slate-500">Auto-deducted when Cutting Slips are issued</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="fabric-mini-grid"></div>
+</div>
+</section>
+<!-- =============================================================== -->
+<!-- STEP 3: ALLOCATION OF SLIPS TO TAILOR AND UNIT                  -->
+<!-- =============================================================== -->
+<section class="step-view hidden tab-fade space-y-6" id="view-allocation">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Step 3: Allocation of Cutting Slips to Tailor &amp; Production Unit</h2>
+<p class="text-xs sm:text-sm text-slate-500">Add or manage Production Units &amp; Tailors/Masters, then assign cutting bundles with piece-rate wages in ₹</p>
+</div>
+<button class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold shadow-xs self-start sm:self-auto transition" onclick="toggleManageTailorUnitDrawer()" type="button">
+            + Add / Manage Tailors &amp; Units
+          </button>
+</div>
+<!-- Collapsible Drawer: Add & Manage Tailors and Production Units -->
+<div class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 bg-indigo-50/60 border-2 border-indigo-200 rounded-2xl p-5" id="manage-tailor-unit-drawer">
+<!-- Add Production Unit -->
+<div class="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="text-sm font-extrabold text-slate-900">+ Add Production Unit / Line</h3>
+<span class="text-[11px] font-bold text-indigo-600" id="units-master-count">0 units</span>
+</div>
+<form class="grid grid-cols-1 sm:grid-cols-12 gap-2" onsubmit="addMasterUnit(event)">
+<input class="sm:col-span-6 px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold" id="new-unit-name" placeholder="Unit / Line Name (e.g., Cherlapally Unit — Line C)" required="" type="text"/>
+<input class="sm:col-span-4 px-3 py-2 rounded-lg border border-slate-200 text-xs" id="new-unit-loc" placeholder="Location / Supervisor" required="" type="text"/>
+<button class="sm:col-span-2 py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold" type="submit">
+                Add
+              </button>
+</form>
+<div class="divide-y divide-slate-100 max-h-40 overflow-y-auto text-xs" id="master-units-list"></div>
+</div>
+<!-- Add Tailor / Master -->
+<div class="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+<div class="flex items-center justify-between">
+<h3 class="text-sm font-extrabold text-slate-900">+ Add Tailor / Cutting Master</h3>
+<span class="text-[11px] font-bold text-emerald-700" id="tailors-master-count">0 tailors</span>
+</div>
+<form class="grid grid-cols-1 sm:grid-cols-12 gap-2" onsubmit="addMasterTailor(event)">
+<input class="sm:col-span-5 px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold" id="new-tailor-name" placeholder="Tailor Name &amp; Role (e.g., Abdul Kareem — Scrubs)" required="" type="text"/>
+<input class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-200 text-xs" id="new-tailor-phone" placeholder="Phone / Unit" type="text"/>
+<input class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-slate-200 text-xs font-bold text-center" id="new-tailor-rate" min="1" title="Default Piece Rate ₹" type="number" value="95"/>
+<button class="sm:col-span-2 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold" type="submit">
+                Add
+              </button>
+</form>
+<div class="divide-y divide-slate-100 max-h-40 overflow-y-auto text-xs" id="master-tailors-list"></div>
+</div>
+</div>
+<!-- Allocate Cutting Slip Form Card -->
+<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+<h3 class="text-sm font-bold text-slate-900 mb-4">Assign Cutting Slip to Tailor &amp; Unit</h3>
+<form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end" onsubmit="allocateSlipToTailor(event)">
+<div class="lg:col-span-2">
+<label class="block text-xs font-semibold text-slate-700 mb-1">Select Cutting Slip</label>
+<select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50" id="alloc-slip-select" required=""></select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Production Unit</label>
+<select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="alloc-unit-select"></select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Assign Tailor / Master</label>
+<select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="alloc-tailor-select" onchange="onAllocTailorChange(this.value)"></select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Stitching Piece Rate (₹/pc)</label>
+<input class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-bold" id="alloc-piece-rate" min="1" required="" type="number" value="95"/>
+</div>
+<div>
+<button class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition" type="submit">
+                Allocate to Tailor →
+              </button>
+</div>
+</form>
+</div>
+<!-- Active Tailor & Unit Allocations Table -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-4 border-b border-slate-100 flex items-center justify-between">
+<h3 class="text-sm font-bold text-slate-900">Active Tailor &amp; Unit Stitching Ledger</h3>
+<span class="text-xs text-slate-500">Log stitched progress or send completed batch to Step 4 (Finished Goods)</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3.5 px-4">Slip &amp; Order ID</th>
+<th class="py-3.5 px-4">Assigned Unit &amp; Tailor</th>
+<th class="py-3.5 px-4">Garment Style</th>
+<th class="py-3.5 px-4">Stitched Progress</th>
+<th class="py-3.5 px-4">Tailor Wages (₹)</th>
+<th class="py-3.5 px-4 text-right">Stitching Floor Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-sm" id="allocation-tbody"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- =============================================================== -->
+<!-- STEP 4: RECEIVING FINISHED GOODS (QC & FG STORE)                -->
+<!-- =============================================================== -->
+<section class="step-view hidden tab-fade space-y-6" id="view-receiving-fg">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Step 4: Receiving Finished Goods (AQL 2.5 QC &amp; Packing)</h2>
+<p class="text-xs sm:text-sm text-slate-500">Verify stitched quantities received from tailors/units, record passed vs rework pieces, and move to <strong>Tax Invoice →</strong></p>
+</div>
+<!-- Receive Finished Goods Intake Form -->
+<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+<h3 class="text-sm font-bold text-slate-900 mb-4">Inward Finished Goods Receipt Entry (GRN)</h3>
+<form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end" onsubmit="receiveFinishedGoods(event)">
+<div class="lg:col-span-2">
+<label class="block text-xs font-semibold text-slate-700 mb-1">Select Allocated Batch</label>
+<select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50" id="fg-alloc-select" required=""></select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Passed Good Pcs</label>
+<input class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-bold text-emerald-700" id="fg-passed-qty" min="1" required="" type="number" value="100"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Rework / Alter Pcs</label>
+<input class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-bold text-rose-600" id="fg-rework-qty" min="0" required="" type="number" value="0"/>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Master Cartons Packed</label>
+<input class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-bold" id="fg-cartons" min="1" required="" type="number" value="4"/>
+</div>
+<div>
+<button class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition" type="submit">
+                Receive into FG Store ✓
+              </button>
+</div>
+</form>
+</div>
+<!-- Finished Goods Stock Ledger -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-4 border-b border-slate-100 flex items-center justify-between">
+<h3 class="text-sm font-bold text-slate-900">Finished Goods (FG) Ready-to-Bill Store</h3>
+<span class="text-xs text-slate-500">Click <strong>Generate Tax Invoice →</strong> to raise GST bill in Step 5</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3.5 px-4">FG Receipt ID &amp; Date</th>
+<th class="py-3.5 px-4">Sale Order &amp; Client</th>
+<th class="py-3.5 px-4">Garment Style &amp; Tailor</th>
+<th class="py-3.5 px-4">Passed / Rework</th>
+<th class="py-3.5 px-4">Cartons</th>
+<th class="py-3.5 px-4 text-right">Billing Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-sm" id="fg-tbody"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- =============================================================== -->
+<!-- STEP 5: TAX INVOICE (GST & TALLYPRIME EXPORT)                   -->
+<!-- =============================================================== -->
+<section class="step-view hidden tab-fade space-y-6" id="view-tax-invoice">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Step 5: GST Tax Invoice &amp; E-Way Bill Dispatch</h2>
+<p class="text-xs sm:text-sm text-slate-500">Generate GST Tax Invoices (Telangana State Code 36 • HSN 6211 / 6302), print customer copies, and download TallyPrime CSV</p>
+</div>
+<!-- Generate Tax Invoice Builder Card -->
+<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+<h3 class="text-sm font-bold text-slate-900">Create GST Tax Invoice from Finished Goods</h3>
+<form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end" onsubmit="createTaxInvoice(event)">
+<div class="lg:col-span-2">
+<label class="block text-xs font-semibold text-slate-700 mb-1">Select Finished Goods Receipt</label>
+<select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50" id="inv-fg-select" onchange="previewInvoiceTotals()" required=""></select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">HSN &amp; GST Slab</label>
+<select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="inv-hsn-gst" onchange="previewInvoiceTotals()">
+<option value="6211|5">HSN 6211 — 5% GST</option>
+<option value="6211|12">HSN 6211 — 12% GST</option>
+<option value="6302|5">HSN 6302 — 5% GST</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Transport / Porter / AWB</label>
+<input class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium" id="inv-transport" required="" type="text" value="Porter Mini-Truck TS09UC7741"/>
+</div>
+<div class="p-2.5 rounded-xl bg-slate-900 text-white text-xs">
+<span class="text-slate-400 block text-[10px]">Grand Total (Incl. GST)</span>
+<span class="text-sm font-extrabold text-emerald-400" id="inv-live-grand">₹0.00</span>
+</div>
+<div>
+<button class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition" type="submit">
+                Raise Tax Invoice ✓
+              </button>
+</div>
+</form>
+</div>
+<!-- Issued Tax Invoices Register -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-4 border-b border-slate-100 flex items-center justify-between">
+<h3 class="text-sm font-bold text-slate-900">Issued GST Tax Invoices Register</h3>
+<span class="text-xs text-slate-500">Print Tax Invoice or export TallyPrime Sales CSV</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3.5 px-4">Invoice No. &amp; Date</th>
+<th class="py-3.5 px-4">Client &amp; Buyer GSTIN</th>
+<th class="py-3.5 px-4">Item &amp; HSN</th>
+<th class="py-3.5 px-4">Taxable &amp; GST</th>
+<th class="py-3.5 px-4">Grand Total (₹)</th>
+<th class="py-3.5 px-4 text-right">Print &amp; Tally Export</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-sm" id="invoices-tbody"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- =============================================================== -->
+<!-- MANUFACTURING DUE LIST: SALE ORDER, WIP & SEMI-FINISHED GOODS -->
+<!-- =============================================================== -->
+<section class="step-view hidden tab-fade space-y-6" id="view-due-list">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-xl font-extrabold text-slate-900">Manufacturing Due List – Sale Order &amp; WIP</h2>
+<p class="text-xs sm:text-sm text-slate-500">Track every garment order from order booking through cutting, semi-finished work, stitching, QC and finished-goods receipt. This is a production follow-up register, not an accounts receivable list.</p>
+</div>
+<div class="flex flex-wrap gap-2">
+<button class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold" onclick="renderDueListPage()">Refresh</button>
+<button class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs" onclick="exportDueListCsv()">Export Manufacturing Due CSV</button>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs"><div class="text-[11px] font-bold uppercase text-slate-500">Open Sale Orders</div><div class="text-2xl font-extrabold text-slate-900 mt-1" id="due-kpi-billed">0</div><div class="text-xs text-slate-500 mt-1" id="due-kpi-billed-sub">Orders not fully completed</div></div>
+<div class="bg-white rounded-2xl border border-indigo-200 p-4 shadow-xs"><div class="text-[11px] font-bold uppercase text-indigo-700">FG Completed / Done</div><div class="text-2xl font-extrabold text-indigo-700 mt-1" id="due-kpi-paid">0 pcs</div><div class="text-xs text-slate-500 mt-1">QC-passed quantity received as finished goods</div></div>
+<div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-xs"><div class="text-[11px] font-bold uppercase text-amber-800">Stitched WIP (Not Yet FG)</div><div class="text-2xl font-extrabold text-amber-800 mt-1" id="due-kpi-balance">0 pcs</div><div class="text-xs text-amber-700 mt-1" id="due-kpi-balance-sub">Stitched pieces awaiting FG receipt</div></div>
+<div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-xs"><div class="text-[11px] font-bold uppercase text-rose-700">Total Pending Production</div><div class="text-2xl font-extrabold text-rose-700 mt-1" id="due-kpi-overdue">0</div><div class="text-xs text-rose-600 mt-1" id="due-kpi-overdue-sub">Balance quantity across all open sale orders</div></div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+<div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-bold text-slate-900">Production Due Filters</h3><p class="text-[11px] text-slate-500">Filter by delivery commitment, production stage, unit or customer</p></div><span class="text-[11px] font-semibold text-slate-500">Manufacturing control</span></div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+<input class="px-3 py-2 rounded-xl border border-slate-200 text-xs" id="due-search" oninput="renderDueListPage()" placeholder="Search SO / client / garment..." type="search"/>
+<select class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="due-status-filter" onchange="renderDueListPage()"><option value="PENDING">Open production orders</option><option value="OVERDUE">Overdue delivery</option><option value="WIP">Semi-finished / WIP</option><option value="CUTTING">Awaiting / in cutting</option><option value="STITCHING">At tailor / stitching</option><option value="FG">Awaiting QC / FG receipt</option><option value="ALL">All sale orders</option></select>
+<select class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white" id="due-unit-filter" onchange="renderDueListPage()"><option value="ALL">All production units</option><option value="Cherlapally">Cherlapally</option><option value="Musheerabad">Musheerabad</option></select>
+<input class="px-3 py-2 rounded-xl border border-slate-200 text-xs" id="due-from-date" onchange="renderDueListPage()" title="Delivery due from" type="date"/>
+<input class="px-3 py-2 rounded-xl border border-slate-200 text-xs" id="due-to-date" onchange="renderDueListPage()" title="Delivery due to" type="date"/>
+</div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-bold text-slate-900">Sale Order Manufacturing Due Register</h3><p class="text-[11px] text-slate-500">One row per Sale Order. Done = QC-passed FG received; Pending = Order Qty − FG Passed Qty. Cutting is shown by slip status because actual cut-piece quantity is not currently stored.</p></div><span class="text-xs font-semibold text-indigo-700" id="due-table-count">0 order(s)</span></div>
+<div class="overflow-x-auto"><table class="w-full text-left border-collapse min-w-[1500px]"><thead><tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+<th class="py-3 px-3">Sale Order / Booking Date</th><th class="py-3 px-3">Client / Hospital</th><th class="py-3 px-3">Garment / Style / Colour</th><th class="py-3 px-3">Size-wise Order Qty</th><th class="py-3 px-3 text-right">Order Qty</th><th class="py-3 px-3">Cutting Slip</th><th class="py-3 px-3 text-right">Stitched WIP</th><th class="py-3 px-3 text-right">Stitched Qty</th><th class="py-3 px-3 text-right">QC Passed / FG</th><th class="py-3 px-3 text-right">Balance Qty</th><th class="py-3 px-3">Production Unit / Tailor</th><th class="py-3 px-3">Delivery Due</th><th class="py-3 px-3">Current Stage / Delay</th><th class="py-3 px-3">Follow-up</th>
+</tr></thead><tbody class="divide-y divide-slate-100 text-xs" id="due-list-tbody"><tr><td class="px-4 py-10 text-center text-slate-500" colspan="14">Manufacturing due register will display sale-order and production progress records here.</td></tr></tbody></table></div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<div class="bg-amber-50 border border-amber-200 rounded-2xl p-4"><h3 class="text-sm font-bold text-amber-900">Semi-Finished Goods / WIP Definition</h3><p class="text-xs text-amber-900 mt-1">Garments or components that have entered production but are not yet QC-passed finished goods. Track cutting completed, parts bundled, embroidery / logo work, pocket or collar work, stitching in progress, alteration and rework separately where your workflow requires it.</p></div>
+<div class="bg-slate-50 border border-slate-200 rounded-2xl p-4"><h3 class="text-sm font-bold text-slate-800">Quantity Reconciliation</h3><p class="text-xs text-slate-600 mt-1">Pending Qty = Sale Order Qty − QC Passed / Finished Goods Qty. WIP is a stage-wise subset of pending quantity; do not add WIP again to the pending quantity. Rejected / rework pieces remain pending until passed and received into FG.</p></div>
+</div>
+</section>
+</main>
+</div>
+<!-- ===================================================================== -->
+<!-- MODAL 1: BOOK NEW SALE ORDER (EXACT SALE ORDER / ESTIMATE FORMAT)     -->
+<!-- ===================================================================== -->
+<div class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto" id="new-so-modal">
+<div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-300 overflow-hidden my-auto">
+<!-- Top Modal Bar -->
+<div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+<div>
+<h3 class="text-sm sm:text-base font-extrabold">Step 1: Book New Sale Order / Estimate (Live Print Format)</h3>
+<p class="text-[11px] text-slate-400">Select a saved Client &amp; Product or create new ones inline — edits reflect directly on the Sale Order sheet</p>
+</div>
+<button class="text-slate-400 hover:text-white text-base font-bold px-2" onclick="closeModal('new-so-modal')">✕</button>
+</div>
+<!-- Quick Selector & Inline Create New Client / Product Toolbar -->
+<div class="px-5 py-3 bg-indigo-50 border-b border-indigo-200 space-y-3">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<!-- Client Selector + Create New Client Button -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="text-[11px] font-extrabold text-indigo-950 uppercase tracking-wide">Saved Client / Company</label>
+<button class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold shadow-2xs transition" onclick="toggleInlineSoCreator('client')" type="button">
+                + Create New Client
+              </button>
+</div>
+<select class="w-full px-3 py-1.5 rounded-lg border border-indigo-200 text-xs font-bold bg-white text-slate-900" id="so-client-preset" onchange="handleSoClientDropdown(this.value)"></select>
+</div>
+<!-- Product Selector + Create New Product Button -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="text-[11px] font-extrabold text-indigo-950 uppercase tracking-wide">Saved Product / Garment Style</label>
+<button class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-extrabold shadow-2xs transition" onclick="toggleInlineSoCreator('product')" type="button">
+                + Create New Product
+              </button>
+</div>
+<select class="w-full px-3 py-1.5 rounded-lg border border-indigo-200 text-xs font-bold bg-white text-slate-900" id="so-product-preset" onchange="handleSoProductDropdown(this.value)"></select>
+</div>
+</div>
+<!-- Inline Quick Create New Client Drawer -->
+<div class="hidden p-3.5 rounded-xl bg-white border-2 border-emerald-400 shadow-sm space-y-2.5" id="inline-new-client-box">
+<div class="flex items-center justify-between">
+<span class="text-xs font-extrabold text-emerald-800 uppercase">+ Quick Create New Client / Company (Saves to Catalog &amp; Auto-Fills SO)</span>
+<button class="text-xs font-bold text-slate-400 hover:text-slate-700" onclick="toggleInlineSoCreator('none')" type="button">✕ Close</button>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+<div class="flex gap-1">
+<input class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 text-xs font-bold uppercase bg-emerald-50/40 focus:bg-white" id="quick-cli-gstin" maxlength="15" oninput="handleGstinAutoFetch(this.value, 'quick')" placeholder="Type 15-Digit GSTIN *" type="text"/>
+<button class="px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white text-[10px] font-extrabold shrink-0" onclick="fetchGstinDetails(document.getElementById('quick-cli-gstin').value, 'quick', true)" type="button">
+                Fetch
+              </button>
+</div>
+<input class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold" id="quick-cli-name" placeholder="Hospital / Company Name *" type="text"/>
+<input class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" id="quick-cli-phone" placeholder="Phone Number" type="text"/>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+<input class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" id="quick-cli-address" placeholder="Full Billing &amp; Shipping Address, City, PIN *" type="text"/>
+<button class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold" onclick="saveQuickClientFromSo()" type="button">
+              Save &amp; Apply Client ✓
+            </button>
+</div>
+</div>
+<!-- Inline Quick Create New Product Drawer -->
+<div class="hidden p-3.5 rounded-xl bg-white border-2 border-indigo-400 shadow-sm space-y-2.5" id="inline-new-product-box">
+<div class="flex items-center justify-between">
+<span class="text-xs font-extrabold text-indigo-800 uppercase">+ Quick Create New Garment / Product (Saves to Catalog &amp; Auto-Fills SO)</span>
+<button class="text-xs font-bold text-slate-400 hover:text-slate-700" onclick="toggleInlineSoCreator('none')" type="button">✕ Close</button>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+<input class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold" id="quick-prod-name" placeholder="Item / Garment Description *" type="text"/>
+<input class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold" id="quick-prod-rate" min="1" placeholder="Rate ₹ *" type="number" value="650"/>
+<select class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white" id="quick-prod-gender">
+<option value="UNISEX">UNISEX</option>
+<option value="FEMALE">FEMALE</option>
+<option value="MALE">MALE</option>
+</select>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+<input class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" id="quick-prod-cloth" placeholder="Cloth (e.g. Alaskar)" type="text" value="Alaskar"/>
+<input class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" id="quick-prod-colour" placeholder="Colour (e.g. White)" type="text" value="White"/>
+<input class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" id="quick-prod-collar" placeholder="Collar / Pattern Spec" type="text" value="Yashoda Collar"/>
+<button class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold" onclick="saveQuickProductFromSo()" type="button">
+              Save &amp; Apply Product ✓
+            </button>
+</div>
+</div>
+</div>
+<!-- LIVE EDITABLE SALE ORDER / ESTIMATE DOCUMENT FORM (EXACT PRINT FORMAT) -->
+<form class="p-4 sm:p-6 bg-slate-100/70 space-y-4" onsubmit="createSaleOrder(event)">
+<div class="border border-black bg-white text-black font-sans text-[11px] leading-snug shadow-sm">
+<!-- Top Right ORIGINAL + Main Company Header -->
+<div class="px-3 pt-1.5 pb-2 border-b border-black relative">
+<div class="text-right text-[10px] font-semibold tracking-wide">ORIGINAL</div>
+<div class="text-center -mt-1">
+<h1 class="text-[19px] sm:text-[21px] font-extrabold tracking-wide uppercase">S.T. TRADERS CHEAPJACK</h1>
+<p class="text-[10.5px] font-medium">10-5-348/A, Tukaram Gate, Buddha Nagar, Lalaguda gate,, Secundrabad, 500017, Ph</p>
+<p class="text-[10.5px] font-medium">No:9347203651,, GST No: 36AAIPF1095L1ZJ</p>
+<p class="text-[10.5px] font-medium">sttradersannexecheapjack@gmail.com</p>
+<div class="text-[15px] font-extrabold uppercase tracking-wide mt-0.5">SALE ORDER/ESTIMATE</div>
+</div>
+</div>
+<!-- SO No. | Order Ref | SO Date Row -->
+<div class="grid grid-cols-12 px-2.5 py-1.5 border-b border-black text-[11px] items-center gap-2 bg-slate-50/50">
+<div class="col-span-12 sm:col-span-4 flex items-center gap-1">
+<span class="font-bold shrink-0">SO No. :</span>
+<input class="w-full px-1.5 py-0.5 border border-slate-300 rounded font-extrabold text-[11px] bg-white focus:border-indigo-600 focus:outline-none" id="so-id" required="" type="text" value="SOD-H/26-27/3497"/>
+</div>
+<div class="col-span-12 sm:col-span-4 flex items-center justify-center">
+<input class="w-full px-1.5 py-0.5 border border-slate-300 rounded font-extrabold uppercase text-center text-[11px] bg-white focus:border-indigo-600 focus:outline-none" id="so-order-ref" placeholder="Order Ref / Party Tag" type="text" value="ORD-11018 PARTY ORDER"/>
+</div>
+<div class="col-span-12 sm:col-span-4 flex items-center justify-end gap-1">
+<span class="font-bold shrink-0">SO Date :</span>
+<input class="px-1.5 py-0.5 border border-slate-300 rounded font-extrabold text-[11px] bg-white focus:border-indigo-600 focus:outline-none" id="so-date" required="" type="date"/>
+</div>
+</div>
+<!-- Customer Details & Shipping Address Split Box -->
+<div class="grid grid-cols-1 md:grid-cols-12 border-b border-black text-[11px]">
+<!-- Left: Customer Details -->
+<div class="md:col-span-6 border-b md:border-b-0 md:border-r border-black">
+<div class="px-2.5 py-1 border-b border-black font-bold bg-slate-50">Customer Details :</div>
+<div class="p-2.5 space-y-1.5">
+<input class="w-full px-2 py-1 border border-slate-300 rounded font-bold text-[11px] bg-yellow-50/40 focus:bg-white focus:border-indigo-600 focus:outline-none" id="so-client" oninput="syncSoShippingPreview()" placeholder="Customer / Hospital Name *" required="" type="text"/>
+<textarea class="w-full px-2 py-1 border border-slate-300 rounded text-[11px] bg-yellow-50/40 focus:bg-white focus:border-indigo-600 focus:outline-none" id="so-address" oninput="syncSoShippingPreview()" placeholder="Billing &amp; Shipping Address *" required="" rows="2">1-5-24, Kubera Complex, Sri Krishna Colony, Musheerabad, Hyderabad 500020</textarea>
+<div class="grid grid-cols-2 gap-2">
+<div class="flex items-center gap-1">
+<span class="font-semibold shrink-0">GST No :</span>
+<input class="w-full px-1.5 py-0.5 border border-slate-300 rounded font-bold uppercase text-[11px] bg-white focus:border-indigo-600 focus:outline-none" id="so-gstin" maxlength="15" oninput="handleGstinAutoFetch(this.value, 'so')" required="" type="text" value="36ACQPM0669R1ZM"/>
+<button class="px-1.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[9.5px] font-extrabold shrink-0" onclick="fetchGstinDetails(document.getElementById('so-gstin').value, 'so', true)" title="Validate GSTIN and open official GST taxpayer search" type="button">
+                      Fetch
+                    </button>
+</div>
+<div class="flex items-center gap-1">
+<span class="font-semibold shrink-0">Phone :</span>
+<input class="w-full px-1.5 py-0.5 border border-slate-300 rounded text-[11px] bg-white focus:border-indigo-600 focus:outline-none" id="so-phone" oninput="syncSoShippingPreview()" placeholder="98490XXXXX" type="text"/>
+</div>
+</div>
+</div>
+</div>
+<!-- Right: Shipping Address (Live Mirrors Customer Details, Editable Separately) -->
+<div class="md:col-span-6">
+<div class="px-2.5 py-1 border-b border-black font-bold bg-slate-50 flex justify-between items-center">
+<span>Shipping Address</span>
+<span class="text-[9.5px] font-normal text-slate-500">(Auto-synced from Customer Details)</span>
+</div>
+<div class="p-2.5 space-y-1.5">
+<input class="w-full px-2 py-1 border border-slate-200 rounded font-semibold text-[11px] bg-slate-50/50 focus:bg-white focus:border-indigo-600 focus:outline-none" id="so-ship-client" placeholder="Shipping Party Name" type="text"/>
+<textarea class="w-full px-2 py-1 border border-slate-200 rounded text-[11px] bg-slate-50/50 focus:bg-white focus:border-indigo-600 focus:outline-none" id="so-ship-address" placeholder="Shipping Delivery Address" rows="2">1-5-24, Kubera Complex, Sri Krishna Colony, Musheerabad, Hyderabad 500020</textarea>
+<div class="flex items-center gap-1">
+<span class="font-semibold shrink-0">Phone :</span>
+<input class="w-48 px-1.5 py-0.5 border border-slate-200 rounded text-[11px] bg-slate-50/50 focus:bg-white focus:border-indigo-600 focus:outline-none" id="so-ship-phone" placeholder="Shipping Contact Phone" type="text"/>
+</div>
+</div>
+</div>
+</div>
+<!-- Item Line Grid (Multi-Item Rows: sno | Description | Name / Specs | Code / Size Ratio | QTY | Rate | Taxable Amt) -->
+<div class="overflow-x-auto">
+<div class="px-2.5 py-1.5 bg-indigo-50/70 border-b border-black flex flex-wrap items-center justify-between gap-2">
+<span class="text-[10.5px] font-extrabold text-indigo-950 uppercase tracking-wide">Line Items (Add multiple garments/products to this Sale Order)</span>
+<button class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-extrabold shadow-2xs transition" onclick="addSoLineItemRow()" type="button">
+                + Add Item Row
+              </button>
+</div>
+<table class="w-full border-collapse border-b border-black text-[11px]">
+<thead>
+<tr class="border-b border-black text-center font-bold bg-slate-50">
+<th class="w-[34px] py-1 px-1 border-r border-black leading-tight">sn<br/>o</th>
+<th class="py-1 px-2 border-r border-black">Description</th>
+<th class="w-[23%] py-1 px-2 border-r border-black">Name / Specs</th>
+<th class="w-[18%] py-1 px-1 border-r border-black">Code / Size Ratio</th>
+<th class="w-[70px] py-1 px-2 border-r border-black">QTY</th>
+<th class="w-[76px] py-1 px-2 border-r border-black">Rate</th>
+<th class="w-[92px] py-1 px-2 border-r border-black">Taxable Amt</th>
+<th class="w-[32px] py-1 px-1">Del</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-black/40" id="so-items-tbody"></tbody>
+</table>
+</div>
+<!-- Total Qty Bar -->
+<div class="py-1 px-3 border-b border-black text-center font-bold text-[11.5px] bg-slate-50/60">
+            Total Qty : <span class="ml-3 font-extrabold" id="so-doc-totalqty-bar">100</span>
+</div>
+<!-- Remarks, Words, Terms & Tax Totals Box -->
+<div class="grid grid-cols-1 md:grid-cols-12 border-b border-black text-[10.5px]">
+<!-- Left 8 Cols -->
+<div class="md:col-span-8 border-b md:border-b-0 md:border-r border-black flex flex-col justify-between">
+<div class="px-2.5 py-1.5 border-b border-black flex items-center gap-2">
+<span class="font-bold shrink-0">Remarks :</span>
+<input class="w-full px-1.5 py-0.5 border border-slate-200 rounded text-[10.5px] focus:border-indigo-600 focus:outline-none" id="so-remarks" placeholder="Optional delivery or packing remarks..." type="text"/>
+</div>
+<div class="px-2.5 py-1.5 border-b border-black">
+<div class="font-semibold">Invoice Value (In Words)</div>
+<div class="font-bold mt-0.5 text-slate-900" id="so-doc-words">Indian Rupees Twenty Eight Thousand Eight Hundred Seventy Five Only</div>
+</div>
+<div class="px-2.5 py-1.5 space-y-0.5">
+<div class="font-bold">Terms and Conditions :</div>
+<div>1. 100 % Advance , Delivery Of Goods Within 8 days</div>
+<div>2. Goods once sold can not be returned back or exchanged.</div>
+<div>3. Our responsiblities ceases as soon as goods leave our premses.</div>
+<div>4. Subject to 36-Telangana Jurisdiction</div>
+</div>
+</div>
+<!-- Right 4 Cols: Tax Summary -->
+<div class="md:col-span-4 flex flex-col justify-between">
+<div class="p-2.5 space-y-1.5">
+<div class="flex justify-between items-start gap-1">
+<span class="font-semibold leading-tight">Total Amount Before<br/>Tax</span>
+<span class="font-extrabold" id="so-doc-before-tax">27,500.00</span>
+</div>
+<div class="flex justify-between items-center pt-1">
+<span class="font-semibold flex items-center gap-1">
+                    GST %:
+                    <select class="px-1 py-0.5 border border-slate-300 rounded text-[10px] font-bold bg-white" id="so-gst-pct" onchange="recalcSoDocumentTotals()">
+<option selected="" value="5">5%</option>
+<option value="12">12%</option>
+<option value="18">18%</option>
+<option value="0">0%</option>
+</select>
+</span>
+<span class="text-[10px] text-slate-500">(CGST + SGST)</span>
+</div>
+<div class="flex justify-between items-center pt-0.5">
+<span class="font-semibold">Tax Amount : CGST</span>
+<span class="font-extrabold" id="so-doc-cgst">687.50</span>
+</div>
+<div class="flex justify-between items-center pt-0.5">
+<span class="font-semibold">Tax Amount : SGST</span>
+<span class="font-extrabold" id="so-doc-sgst">687.50</span>
+</div>
+</div>
+<div class="px-2.5 py-2 border-t border-black flex justify-between items-center bg-slate-100">
+<span class="font-bold">Total Amount After Tax</span>
+<span class="font-extrabold text-[12px]" id="so-doc-after-tax">28,875.00</span>
+</div>
+</div>
+</div>
+<!-- Bank Details & Authorised Signatory Footer -->
+<div class="grid grid-cols-12 px-2.5 py-2 text-[10.5px] items-end">
+<div class="col-span-7 sm:col-span-6 space-y-0.5">
+<div><span class="font-semibold">Our Bankers:</span> <span class="font-bold">BANK OF BARODA</span></div>
+<div><span class="font-semibold">A/C No. :</span> <span class="font-bold">71700200000140</span></div>
+<div><span class="font-semibold">IFSC CODE:</span> <span class="font-bold">BARBODBSECE</span></div>
+<div><span class="font-semibold">Branch :</span> <span class="font-bold">East Marredpally</span></div>
+</div>
+<div class="col-span-5 sm:col-span-6 text-right flex flex-col justify-between h-full space-y-6">
+<div class="font-bold">For, S.T. TRADERS CHEAPJACK</div>
+<div class="font-semibold">Authorised Signatory</div>
+</div>
+</div>
+<div class="text-center text-[10px] py-1 border-t border-black/20">Page 1 of 1</div>
+</div>
+<!-- Bottom Action Buttons -->
+<div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+<span class="text-xs text-slate-500">Saves to Step 1 (Sale Orders) &amp; opens printable Sale Order sheet</span>
+<div class="flex gap-2">
+<button class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50" onclick="closeModal('new-so-modal')" type="button">
+              Cancel
+            </button>
+<button class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition" type="submit">
+              Save Sale Order &amp; Print Preview ✓
+            </button>
+</div>
+</div>
+</form>
+</div>
+</div>
+<!-- ===================================================================== -->
+<!-- MODAL 2: PRINTABLE CUTTING SLIP / SALE ORDER / TAX INVOICE PREVIEW    -->
+<!-- ===================================================================== -->
+<div class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto" id="print-preview-modal">
+<div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+<div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+<h3 class="text-base font-bold" id="print-modal-title">Document Preview</h3>
+<button class="text-slate-400 hover:text-white" onclick="closeModal('print-preview-modal')">✕</button>
+</div>
+<div class="hidden px-6 py-3 bg-indigo-50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2 text-xs" id="cutting-slip-toolbar">
+<div class="flex flex-wrap items-center gap-2">
+<span class="font-bold text-indigo-900">Auto-Filled from Sale Order (Click any text on slip to edit) • Unit &amp; Master:</span>
+<select class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-white font-semibold text-slate-800" id="slip-unit-quick" onchange="updateSlipUnitMaster()">
+<option value="Cherlapally Unit — Line A">Cherlapally Unit — Line A</option>
+<option value="Cherlapally Unit — Line B">Cherlapally Unit — Line B</option>
+<option value="Musheerabad Unit — Line C">Musheerabad Unit — Line C</option>
+<option value="Musheerabad Job-Work Unit">Musheerabad Job-Work Unit</option>
+</select>
+<select class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-white font-semibold text-slate-800" id="slip-master-quick" onchange="updateSlipUnitMaster()">
+<option value="Mohammed Riyaz (Cutting &amp; Master)">Mohammed Riyaz (Cutting &amp; Master)</option>
+<option value="Lakshmi Narayana (Senior Master)">Lakshmi Narayana (Senior Master)</option>
+<option value="Kavitha Rani (Uniform Master)">Kavitha Rani (Uniform Master)</option>
+<option value="Srinivas Rao (Textile Master)">Srinivas Rao (Textile Master)</option>
+</select>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition" onclick="saveEditedCuttingSlip()" type="button">
+            Save Manual Edits
+          </button>
+<label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition">
+<span>Upload Garment Photo</span>
+<input accept="image/*" class="hidden" onchange="uploadCuttingSlipImage(event)" type="file"/>
+</label>
+</div>
+</div>
+<div class="p-6 space-y-4 text-sm text-slate-800 bg-white" id="print-area"></div>
+<div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2">
+<button class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold" onclick="copyPrintText()">
+          Copy Text
+        </button>
+<button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold" onclick="window.print()">
+          Print Document
+        </button>
+<button class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold" onclick="closeModal('print-preview-modal')">
+          Close
+        </button>
+</div>
+</div>
+</div>
+<!-- ===================================================================== -->
+<!-- MODAL 3: USER PIN VERIFICATION MODAL                                  -->
+<!-- ===================================================================== -->
+<div class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4" id="pin-modal">
+<div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+<div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+<h3 class="text-sm font-bold">Verify Staff PIN</h3>
+<button class="text-slate-400 hover:text-white" onclick="closeModal('pin-modal')">✕</button>
+</div>
+<form class="p-5 space-y-4" onsubmit="verifyAndActivateUserPin(event)">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Select Staff Account</label>
+<select class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50" id="pin-modal-user-select"></select>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">Enter 4-Digit PIN</label>
+<input class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-center text-base font-extrabold tracking-widest" id="pin-modal-input" maxlength="4" placeholder="••••" required="" type="password"/>
+<p class="text-[11px] text-slate-400 mt-1">Default Demo PINs: Admin <strong>0000</strong> • Staff <strong>1111 / 2222 / 3333</strong></p>
+</div>
+<div class="flex justify-end gap-2">
+<button class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600" onclick="closeModal('pin-modal')" type="button">Cancel</button>
+<button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold" type="submit">Unlock Account</button>
+</div>
+</form>
+</div>
+</div>
+<!-- ===================================================================== -->
+<!-- APPLICATION STATE & 5-STAGE WORKFLOW ENGINE                           -->
+<!-- ===================================================================== -->
+<!-- Sale Order Item-wise Production Status Modal -->
+<div class="hidden fixed inset-0 z-[70] items-center justify-center bg-slate-950/60 p-2 sm:p-5" id="so-item-status-modal" onclick="if(event.target===this) closeModal('so-item-status-modal')">
+<div class="bg-white w-full max-w-6xl max-h-[92dvh] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+<div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+<div class="min-w-0">
+<div class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Sale Order Drill-down</div>
+<h3 class="text-base sm:text-lg font-extrabold text-slate-900" id="so-item-status-title">Item-wise Pending</h3>
+<p class="text-xs text-slate-500 mt-1" id="so-item-status-subtitle"></p>
+</div>
+<button class="shrink-0 w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold" onclick="closeModal('so-item-status-modal')" type="button">✕</button>
+</div>
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-2 p-3 sm:p-5 bg-slate-50 border-b border-slate-200" id="so-item-status-summary"></div>
+<div class="p-3 sm:p-5 overflow-auto">
+<div class="text-xs font-bold text-slate-700 mb-2">Item-wise quantity status</div>
+<div class="overflow-x-auto border border-slate-200 rounded-xl">
+<table class="min-w-[850px] w-full text-left text-xs">
+<thead class="bg-slate-100 text-slate-600 uppercase tracking-wide">
+<tr>
+<th class="p-3">Item / Style</th>
+<th class="p-3 text-right">Ordered</th>
+<th class="p-3 text-right">FG Passed</th>
+<th class="p-3 text-right">Pending</th>
+<th class="p-3">Production Stage</th>
+<th class="p-3">Unit / Tailor</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100" id="so-item-status-tbody"></tbody>
+</table>
+</div>
+<p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 mt-3" id="so-item-status-note"></p>
+</div>
+<div class="px-4 sm:px-6 py-3 border-t border-slate-200 flex justify-end">
+<button class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold" onclick="closeModal('so-item-status-modal')" type="button">Close</button>
+</div>
+</div>
+</div>
+<div class="hidden fixed inset-0 z-[80] items-center justify-center bg-slate-950/60 p-2 sm:p-5" id="due-so-detail-modal" onclick="if(event.target===this) closeModal('due-so-detail-modal')">
+<div class="bg-white w-full max-w-6xl max-h-[94dvh] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+<div class="p-4 sm:p-5 border-b border-slate-200 flex items-start justify-between gap-3">
+<div class="min-w-0">
+<div class="text-[10px] uppercase tracking-wider font-extrabold text-indigo-600">Manufacturing Order Detail</div>
+<h3 class="text-lg font-extrabold text-slate-900" id="due-so-detail-title">Sale Order</h3>
+<p class="text-xs text-slate-500 mt-1" id="due-so-detail-sub"></p>
+</div>
+<button class="w-9 h-9 rounded-lg bg-slate-100 font-bold" onclick="closeModal('due-so-detail-modal')">✕</button>
+</div>
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-2 p-3 sm:p-4 bg-slate-50 border-b border-slate-200" id="due-so-detail-kpis"></div>
+<div class="p-3 sm:p-5 overflow-auto space-y-4">
+<div class="overflow-x-auto border border-slate-200 rounded-xl">
+<table class="w-full min-w-[900px] text-xs text-left">
+<thead class="bg-slate-100 text-slate-600 uppercase">
+<tr>
+<th class="p-3">Item / Garment</th><th class="p-3 text-right">Ordered</th>
+<th class="p-3 text-right">FG Received</th><th class="p-3 text-right">Pending</th>
+<th class="p-3">Item Status</th><th class="p-3">Production Unit / Tailor</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100" id="due-so-detail-items"></tbody>
+</table>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<div class="rounded-xl border border-slate-200 p-3">
+<h4 class="text-xs font-extrabold text-slate-800 mb-2">Production progress</h4>
+<div class="text-xs text-slate-600 space-y-1" id="due-so-detail-production"></div>
+</div>
+<div class="rounded-xl border border-amber-200 bg-amber-50 p-3">
+<h4 class="text-xs font-extrabold text-amber-900 mb-1">Quantity note</h4>
+<p class="text-xs text-amber-900" id="due-so-detail-note"></p>
+</div>
+</div>
+</div>
+<div class="p-3 border-t border-slate-200 flex justify-end">
+<button class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold" onclick="closeModal('due-so-detail-modal')">Close</button>
+</div>
+</div>
+</div>
+<script src="app-engine.js"></script>
+</div><div class="hidden fixed inset-0 z-[100] bg-slate-950/60 p-3 sm:p-6 overflow-y-auto" id="client-product-spec-modal">
+<div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden">
+<div class="flex items-center justify-between gap-3 p-4 border-b border-slate-200"><div><h3 class="font-extrabold text-slate-900">Client Product Specification</h3><p class="text-xs text-slate-500">Print or save this specification as a PDF for sharing and filing.</p></div><div class="flex gap-2"><button class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold" onclick="printClientProductSpec()" type="button">Print / Save PDF</button><button class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold" onclick="closeClientProductSpec()" type="button">Close</button></div></div>
+<div class="p-5 sm:p-8" id="client-product-spec-content"></div>
+</div>
+</div></body>
+</html>
